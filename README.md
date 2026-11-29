@@ -3,7 +3,7 @@
 Projeto da disciplina Programação para a Web 3 (IFPB, Bacharelado em Engenharia de Software). O projeto modela um sistema de expedições científicas em cavernas, em duas etapas:
 
 - **Etapa 1:** mapeamento objeto-relacional do modelo para o PostgreSQL com Jakarta Persistence (tag `etapa-1`).
-- **Etapa 2:** API REST com Spring Boot sobre esse modelo, com autenticação JWT. Está em desenvolvimento; a seção [API REST](#api-rest) descreve o que já funciona.
+- **Etapa 2:** API REST com Spring Boot sobre esse modelo, com autenticação JWT. Os endpoints estão na seção [API REST](#api-rest).
 
 Equipe: Victor Véras, Alan Borba e Ícaro Pontes.
 
@@ -17,6 +17,16 @@ Equipe: Victor Véras, Alan Borba e Ícaro Pontes.
 | Consultas JPA | `src/main/resources/META-INF/orm.xml` e `src/main/java/br/edu/ifpb/pweb3/turmalina/consulta/` |
 | SQL gerado pelas consultas | [docs/evidencias-sql.md](docs/evidencias-sql.md) |
 | Relatório técnico (herança, dono das associações, cascatas, orphanRemoval e carregamento) | [docs/relatorio-tecnico.md](docs/relatorio-tecnico.md) |
+
+## Entregáveis da etapa 2
+
+| Entregável pedido no enunciado | Onde está |
+|---|---|
+| Dois CRUDs, DTOs, validação e tratamento de erros | pacotes `controller`, `service`, `repository`, `dto`, `mapper` e `exception` em `src/main/java/br/edu/ifpb/pweb3/turmalina/` |
+| Consulta com Criteria API | `repository/ExpedicaoRepositoryCustom.java` e `repository/ExpedicaoRepositoryImpl.java` |
+| Segurança com JWT | pacote `security` e `@PreAuthorize` nos `DELETE` |
+| Criação e carga inicial do banco | perfil `demo`: `application-demo.yml`, `META-INF/sql/pos-criacao.sql` e `app/DadosExemplo.java` |
+| Configuração, credenciais, execução e Swagger | [Como executar](#como-executar) |
 
 ## Tecnologias
 
@@ -58,7 +68,7 @@ As listagens usam projeções e `join fetch` para buscar apenas o necessário, e
 
 ### Consultas nomeadas no `orm.xml`
 
-As consultas do sistema, executadas pelas classes do pacote `consulta`, estão registradas em `src/main/resources/META-INF/orm.xml`, com o cabeçalho da JPA 3.1, e nenhuma está em anotações nas entidades. São 14 consultas nomeadas: 12 em JPQL e 2 em SQL nativo. As nativas usam recursos do PostgreSQL que a JPQL não oferece: um ranking de pesquisadores com `dense_rank()` e um resumo financeiro por caverna com `count(...) filter (where ...)`. O Spring Boot carrega o `META-INF/orm.xml` automaticamente na subida, e o `persistence.xml` usado pelos testes o declara com `<mapping-file>`.
+As consultas do sistema, executadas pelas classes do pacote `consulta`, estão registradas em `src/main/resources/META-INF/orm.xml`, com o cabeçalho da JPA 3.1, e nenhuma está em anotações nas entidades. São 14 consultas nomeadas: 12 em JPQL e 2 em SQL nativo. As nativas usam recursos do PostgreSQL que a JPQL não oferece: um ranking de pesquisadores com `dense_rank()` e um resumo financeiro por caverna com `count(...) filter (where ...)`. A aplicação declara o arquivo em `spring.jpa.mapping-resources`, e o `persistence.xml` usado pelos testes o declara com `<mapping-file>`.
 
 ## API REST
 
@@ -71,7 +81,7 @@ As consultas do sistema, executadas pelas classes do pacote `consulta`, estão r
 | Atualizar caverna | `PUT /api/cavernas/{id}` | 200 | PESQUISADOR, ADMINISTRADOR |
 | Remover caverna | `DELETE /api/cavernas/{id}` | 204 | PESQUISADOR, ADMINISTRADOR |
 | Criar expedição | `POST /api/expedicoes` | 201 com `Location` | PESQUISADOR, ADMINISTRADOR |
-| Listar expedições | `GET /api/expedicoes` | 200, paginado | qualquer perfil |
+| Listar expedições | `GET /api/expedicoes` | 200, paginado, com filtros | qualquer perfil |
 | Consultar expedição | `GET /api/expedicoes/{id}` | 200 | qualquer perfil |
 | Atualizar expedição | `PUT /api/expedicoes/{id}` | 200 | PESQUISADOR, ADMINISTRADOR |
 | Remover expedição | `DELETE /api/expedicoes/{id}` | 204 | PESQUISADOR, ADMINISTRADOR |
@@ -82,6 +92,21 @@ As consultas do sistema, executadas pelas classes do pacote `consulta`, estão r
 - **Paginação:** as listagens aceitam `page`, `size` (padrão 20) e `sort`, por exemplo `?page=0&size=10&sort=municipio,desc`. Sem `sort`, as expedições vêm por `inicioPrevisto`.
 - **Expedições:** o código e a caverna são definidos na criação e não mudam no `PUT`, e `setorIds` substitui a lista de setores. Expedição concluída ou cancelada não pode ser alterada, e expedição com coletas ou movimentações de equipamento não pode ser removida.
 - **Mapa de rota:** enviado como `multipart/form-data` no campo `arquivo`. Aceita PNG, JPEG ou PDF de até 5 MB, conferidos pelo conteúdo. Expedição concluída ou cancelada não aceita troca do mapa.
+
+### Filtros de expedições
+
+`GET /api/expedicoes` aceita filtros opcionais, que podem ser combinados. A consulta é montada com Criteria API, e só o filtro informado entra no `where`.
+
+| Parâmetro | Filtra por | Exemplo |
+|---|---|---|
+| `situacao` | `PLANEJADA`, `AUTORIZADA`, `EM_ANDAMENTO`, `CONCLUIDA` ou `CANCELADA` | `situacao=AUTORIZADA` |
+| `inicioDe` e `inicioAte` | início previsto no período, incluindo os dois dias | `inicioDe=2026-11-01&inicioAte=2026-12-31` |
+| `cavernaId` | caverna da expedição | `cavernaId=2` |
+| `orcamentoMinimo` | orçamento aprovado maior ou igual ao valor | `orcamentoMinimo=18000.00` |
+| `participanteId` | pessoa que participa da expedição | `participanteId=1` |
+| `participanteNome` | trecho do nome de participante, sem diferenciar maiúsculas | `participanteNome=ana` |
+
+### Erros
 
 Os erros têm sempre o mesmo formato:
 
@@ -126,7 +151,7 @@ docker compose --profile test up -d --wait postgres-test
 ./mvnw -B -Pintegracao verify
 ```
 
-São 208 testes: 118 sem banco e 90 com PostgreSQL. Os testes de persistência criam um esquema próprio por classe e o removem ao final; os testes da API (`SegurancaIT`, `MapaRotaIT` e `CavernaApiIT`) usam o esquema `public` do banco de testes e apagam os registros que criam. O GitHub Actions executa os mesmos testes a cada push e pull request.
+São 231 testes: 121 sem banco e 110 com PostgreSQL. Os testes de persistência criam um esquema próprio por classe e o removem ao final; os testes da API (`SegurancaIT`, `MapaRotaIT` e `CavernaApiIT`) usam o esquema `public` do banco de testes e apagam os registros que criam. O GitHub Actions executa os mesmos testes a cada push e pull request.
 
 ### Executar a aplicação
 
@@ -204,7 +229,7 @@ src/main/java/br/edu/ifpb/pweb3/turmalina/
 │   └── dto/            projeções usadas nas listagens
 ├── controller/ service/ repository/ dto/ mapper/ exception/ security/ config/
 │                       camadas da API REST
-└── app/                dados de exemplo
+└── app/                dados de exemplo e carga do perfil demo
 src/main/resources/
 ├── application.yml     conexão e configuração do JPA
 ├── application-demo.yml perfil demo
@@ -228,8 +253,18 @@ docs/                   diagramas, relatório, evidências e roteiros
 
 ## Divisão do trabalho
 
+### Etapa 1
+
 | Integrante | Parte | Principais itens |
 |---|---|---|
 | Victor Véras | Cadastros e infraestrutura | `EntidadeBase`, cavernas, setores, pessoas e herança, tipos incorporáveis, unidade de persistência, Docker, testes com PostgreSQL, integração contínua, console de consultas e diagrama de classes |
 | Alan Borba | Planejamento | expedição, plano de segurança, autorização ambiental, participação, `orm.xml`, consultas de expedição e de download, script pós-criação e relatório técnico |
 | Ícaro Pontes | Operação e resultados | equipamentos e movimentações, coletas, amostras, relatório final, consultas de coletas e equipamentos, indicadores, dados de exemplo, demonstração e evidências SQL |
+
+### Etapa 2
+
+| Integrante | Parte | Principais itens |
+|---|---|---|
+| Victor Véras | Cavernas e infraestrutura | migração para Spring Boot, CRUD de cavernas, tratamento de erros, mapa de rota, configuração do OpenAPI e README |
+| Alan Borba | Expedições | CRUD de expedições, regras do `PUT` e do `DELETE` e consulta dinâmica com Criteria API |
+| Ícaro Pontes | Segurança e dados | autenticação JWT, usuários e perfis e carga de demonstração |

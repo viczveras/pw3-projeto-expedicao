@@ -13,6 +13,7 @@ import br.edu.ifpb.pweb3.turmalina.dominio.enums.SituacaoExpedicao;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoAtualizacao;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoCriacao;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoDetalhe;
+import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoFiltro;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoResumo;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.PlanoSegurancaDados;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.SetorResumo;
@@ -21,7 +22,6 @@ import br.edu.ifpb.pweb3.turmalina.exception.RecursoNaoEncontradoException;
 import br.edu.ifpb.pweb3.turmalina.mapper.CavernaMapperImpl;
 import br.edu.ifpb.pweb3.turmalina.mapper.ExpedicaoMapperImpl;
 import br.edu.ifpb.pweb3.turmalina.repository.CavernaRepository;
-import br.edu.ifpb.pweb3.turmalina.repository.ExpedicaoRepository;
 import br.edu.ifpb.pweb3.turmalina.repository.SetorRepository;
 import br.edu.ifpb.pweb3.turmalina.service.ExpedicaoService;
 import jakarta.persistence.EntityManager;
@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 import org.springframework.orm.jpa.JpaTransactionManager;
@@ -40,6 +41,7 @@ import org.springframework.transaction.annotation.AnnotationTransactionAttribute
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -58,6 +60,7 @@ class ExpedicaoServiceIT extends IntegracaoPostgres {
 
     private static final LocalDateTime INICIO = CenarioExpedicao.INICIO;
     private static final LocalDateTime TERMINO = CenarioExpedicao.TERMINO;
+    private static final ExpedicaoFiltro SEM_FILTRO = new ExpedicaoFiltro(null, null, null, null, null, null, null);
     private static final byte[] MAPA = {10, 20, 30, 40};
     private static final PlanoSegurancaDados PLANO = new PlanoSegurancaDados("Retornar pela galeria principal",
             "Portaria do parque", 120, "83999990000", true);
@@ -125,7 +128,7 @@ class ExpedicaoServiceIT extends IntegracaoPostgres {
                 Set.of(gruta.entrada(), outra.entrada())))));
 
         transacao(em -> {
-            assertFalse(repositorio(em).existsByCodigo(codigo));
+            assertFalse(CenarioExpedicao.repositorio(em).existsByCodigo(codigo));
             return null;
         });
     }
@@ -172,7 +175,7 @@ class ExpedicaoServiceIT extends IntegracaoPostgres {
         });
 
         Page<ExpedicaoResumo> pagina = transacao(em -> contarComandos(2, () -> servico(em).listar(
-                PageRequest.of(0, 2, Sort.by(Sort.Direction.DESC, "orcamentoAprovado")))));
+                SEM_FILTRO, PageRequest.of(0, 2, Sort.by(Sort.Direction.DESC, "orcamentoAprovado")))));
 
         assertEquals(List.of(new BigDecimal("900000.00"), new BigDecimal("800000.00")),
                 pagina.map(ExpedicaoResumo::orcamentoAprovado).getContent());
@@ -184,15 +187,66 @@ class ExpedicaoServiceIT extends IntegracaoPostgres {
     void recusaOrdenarPorPropriedadeNaoPermitida() {
         for (String propriedade : List.of("senha", "setores", "planoSeguranca.mapaRota", "caverna.nomeOficial")) {
             assertThrows(IllegalArgumentException.class, () -> executar(servico -> servico.listar(
-                    PageRequest.of(0, 20, Sort.by("codigo", propriedade)))), propriedade);
+                    SEM_FILTRO, PageRequest.of(0, 20, Sort.by("codigo", propriedade)))), propriedade);
         }
+        assertThrows(IllegalArgumentException.class, () -> executar(servico -> servico.listar(
+                SEM_FILTRO, PageRequest.of(0, 20, Sort.by(Sort.Order.asc("titulo").ignoreCase())))));
     }
 
     @Test
     void recusaPaginaForaDoAlcance() {
-        assertThrows(IllegalArgumentException.class, () -> executar(servico -> servico.listar(
-                PageRequest.of(Integer.MAX_VALUE, 2))));
-        assertEquals(0, executar(servico -> servico.listar(PageRequest.of(Integer.MAX_VALUE, 1))).getNumberOfElements());
+        assertEquals("A página solicitada está além do limite permitido.",
+                assertThrows(IllegalArgumentException.class, () -> executar(servico -> servico.listar(
+                        SEM_FILTRO, PageRequest.of(Integer.MAX_VALUE, 2)))).getMessage());
+        assertEquals(0, executar(servico -> servico.listar(SEM_FILTRO, PageRequest.of(Integer.MAX_VALUE, 1)))
+                .getNumberOfElements());
+        assertTrue(executar(servico -> servico.listar(SEM_FILTRO, Pageable.unpaged())).isFirst());
+    }
+
+    @Test
+    void listaSomenteAsExpedicoesDoFiltro() {
+        Gruta gruta = gruta();
+        Long id = executar(s -> s.criar(criacao(codigo(), gruta.id(), Set.of()))).id();
+
+        assertEquals(List.of(id), executar(s -> s.listar(
+                new ExpedicaoFiltro(SituacaoExpedicao.PLANEJADA, INICIO.toLocalDate(), INICIO.toLocalDate(),
+                        gruta.id(), new BigDecimal("12000"), null, " "), PageRequest.of(0, 20)))
+                .map(ExpedicaoResumo::id).getContent());
+        assertEquals(List.of(), executar(s -> s.listar(
+                new ExpedicaoFiltro(SituacaoExpedicao.CANCELADA, null, null, gruta.id(), null, null, null),
+                PageRequest.of(0, 20))).getContent());
+    }
+
+    @Test
+    void recusaPeriodoDoFiltroInvertidoOuForaDoAlcance() {
+        assertEquals("O parâmetro 'inicioDe' não pode ser posterior a 'inicioAte'.",
+                recusa(periodo(LocalDate.of(2026, 10, 2), LocalDate.of(2026, 10, 1))));
+        assertEquals("O ano do parâmetro 'inicioDe' deve estar entre 1 e 9999.",
+                recusa(periodo(LocalDate.of(0, 12, 31), null)));
+        assertEquals("O ano do parâmetro 'inicioAte' deve estar entre 1 e 9999.",
+                recusa(periodo(null, LocalDate.of(10000, 1, 1))));
+        assertEquals("O ano do parâmetro 'inicioDe' deve estar entre 1 e 9999.",
+                recusa(periodo(LocalDate.MIN, null)));
+        assertEquals("O ano do parâmetro 'inicioAte' deve estar entre 1 e 9999.",
+                recusa(periodo(null, LocalDate.MAX)));
+
+        assertEquals(0, executar(s -> s.listar(periodo(LocalDate.of(9999, 12, 31), LocalDate.of(9999, 12, 31)),
+                PageRequest.of(0, 20))).getTotalElements());
+        assertEquals(0, executar(s -> s.listar(periodo(LocalDate.of(1, 1, 1), LocalDate.of(1, 1, 1)),
+                PageRequest.of(0, 20))).getTotalElements());
+    }
+
+    @Test
+    void recusaOrcamentoOuNomeInvalidoNoFiltro() {
+        String mensagem = "O parâmetro 'orcamentoMinimo' deve estar entre 0 e 9999999999.99, com até 2 casas decimais.";
+        for (String valor : List.of("-0.01", "10000000000", "0.001", "1E+2147483647", "1E-2147483647")) {
+            assertEquals(mensagem, recusa(orcamento(valor)), valor);
+        }
+        for (String valor : List.of("0", "9999999999.99", "1E+9")) {
+            executar(s -> s.listar(orcamento(valor), PageRequest.of(0, 20)));
+        }
+        assertEquals("O parâmetro 'participanteNome' contém caractere inválido.",
+                recusa(new ExpedicaoFiltro(null, null, null, null, null, null, "a\0b")));
     }
 
     @Test
@@ -393,7 +447,7 @@ class ExpedicaoServiceIT extends IntegracaoPostgres {
         servico.atualizar(id, atualizacao(Set.of(gruta.galeria()), 8));
         assertEquals("Novo título", servico.buscar(id).titulo());
         assertEquals(List.of("Galeria"), denominacoes(servico.buscar(id)));
-        assertTrue(servico.listar(PageRequest.of(0, 1000)).stream()
+        assertTrue(servico.listar(SEM_FILTRO, PageRequest.of(0, 1000)).stream()
                 .anyMatch(resumo -> resumo.id().equals(id) && "Gruta Alfa".equals(resumo.cavernaNome())));
 
         servico.remover(id);
@@ -451,6 +505,19 @@ class ExpedicaoServiceIT extends IntegracaoPostgres {
                 new BigDecimal("15000.50"), maxParticipantes, setorIds, OUTRO_PLANO);
     }
 
+    private static ExpedicaoFiltro periodo(LocalDate de, LocalDate ate) {
+        return new ExpedicaoFiltro(null, de, ate, null, null, null, null);
+    }
+
+    private static ExpedicaoFiltro orcamento(String minimo) {
+        return new ExpedicaoFiltro(null, null, null, null, new BigDecimal(minimo), null, null);
+    }
+
+    private String recusa(ExpedicaoFiltro filtro) {
+        return assertThrows(IllegalArgumentException.class,
+                () -> executar(servico -> servico.listar(filtro, PageRequest.of(0, 20)))).getMessage();
+    }
+
     private static List<String> denominacoes(ExpedicaoDetalhe detalhe) {
         return detalhe.setores().stream().map(SetorResumo::denominacao).toList();
     }
@@ -468,7 +535,7 @@ class ExpedicaoServiceIT extends IntegracaoPostgres {
 
     private ExpedicaoService servico(EntityManager em) {
         JpaRepositoryFactory repositorios = new JpaRepositoryFactory(em);
-        return new ExpedicaoService(repositorio(em), repositorios.getRepository(CavernaRepository.class),
+        return new ExpedicaoService(CenarioExpedicao.repositorio(em), repositorios.getRepository(CavernaRepository.class),
                 repositorios.getRepository(SetorRepository.class), new ExpedicaoMapperImpl(new CavernaMapperImpl()));
     }
 
@@ -477,10 +544,6 @@ class ExpedicaoServiceIT extends IntegracaoPostgres {
         proxy.addAdvice(new TransactionInterceptor((TransactionManager) new JpaTransactionManager(fabrica()),
                 new AnnotationTransactionAttributeSource()));
         return (ExpedicaoService) proxy.getProxy();
-    }
-
-    private ExpedicaoRepository repositorio(EntityManager em) {
-        return new JpaRepositoryFactory(em).getRepository(ExpedicaoRepository.class);
     }
 
     private long contar(EntityManager em, String tabela, String coluna, Long valor) {
