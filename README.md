@@ -78,6 +78,12 @@ São 120 testes: 74 sem banco e 46 com PostgreSQL. Cada classe de teste com banc
 
 ### Executar a aplicação
 
+Antes de subir a aplicação pela primeira vez, copie `.env.example` para `.env` na raiz do projeto (no PowerShell, use `Copy-Item .env.example .env`):
+
+```bash
+cp .env.example .env
+```
+
 ```bash
 docker compose up -d --wait postgres
 ./mvnw spring-boot:run
@@ -100,7 +106,7 @@ A demonstração e o console de consultas da etapa 1 continuam disponíveis na t
 | Desenvolvimento | `localhost:5434`, base `turmalina` | aplicação e perfil `demo`; os dados ficam no volume `dados-postgres` |
 | Testes | `localhost:5435`, base `turmalina_test` | testes com PostgreSQL; os dados ficam só na memória do contêiner |
 
-Para mudar portas e credenciais do Docker Compose, copie `.env.example` para `.env`. Nas execuções locais, a conexão pode ser trocada pelas variáveis `TURMALINA_DB_URL`, `TURMALINA_DB_USER` e `TURMALINA_DB_PASSWORD`. Para desligar os bancos, use `docker compose --profile test down`.
+Para configurar o ambiente local e o Docker Compose, copie `.env.example` para `.env`. Além da conexão com o banco (`TURMALINA_DB_URL`, `TURMALINA_DB_USER` e `TURMALINA_DB_PASSWORD`), a autenticação JWT usa `TURMALINA_JWT_SECRET` (chave secreta HMAC-SHA256 com pelo menos 32 bytes para assinar os tokens, carregada automaticamente do `.env` na subida) e `TURMALINA_JWT_EXPIRACAO` (tempo de validade do token em segundos, padrão `3600`). Para desligar os bancos, use `docker compose --profile test down`.
 
 ## Estrutura do repositório
 
