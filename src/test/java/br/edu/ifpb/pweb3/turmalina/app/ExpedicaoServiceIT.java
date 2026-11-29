@@ -189,6 +189,13 @@ class ExpedicaoServiceIT extends IntegracaoPostgres {
     }
 
     @Test
+    void recusaPaginaForaDoAlcance() {
+        assertThrows(IllegalArgumentException.class, () -> executar(servico -> servico.listar(
+                PageRequest.of(Integer.MAX_VALUE, 2))));
+        assertEquals(0, executar(servico -> servico.listar(PageRequest.of(Integer.MAX_VALUE, 1))).getNumberOfElements());
+    }
+
+    @Test
     void atualizaDadosSetoresEPlanoPreservandoOMapaDeRota() {
         Gruta gruta = gruta();
         String codigo = codigo();

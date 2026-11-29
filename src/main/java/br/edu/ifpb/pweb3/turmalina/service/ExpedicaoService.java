@@ -58,6 +58,7 @@ public class ExpedicaoService {
 
     @Transactional(readOnly = true)
     public Page<ExpedicaoResumo> listar(Pageable paginacao) {
+        exigirPaginaAlcancavel(paginacao);
         exigirOrdenacaoValida(paginacao.getSort());
         return repositorio.findAll(paginacao).map(mapper::paraResumo);
     }
@@ -129,6 +130,12 @@ public class ExpedicaoService {
     private static void atualizarPlano(PlanoSeguranca plano, PlanoSegurancaDados dados) {
         plano.atualizarDados(dados.procedimentosEvacuacao(), dados.pontoEncontroExterno(),
                 dados.tempoMaximoSemComunicacaoMin(), dados.telefoneEmergencia(), dados.necessitaEquipeMedica());
+    }
+
+    private static void exigirPaginaAlcancavel(Pageable paginacao) {
+        if (paginacao.getOffset() > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("A página solicitada está fora do alcance.");
+        }
     }
 
     private static void exigirOrdenacaoValida(Sort ordenacao) {
