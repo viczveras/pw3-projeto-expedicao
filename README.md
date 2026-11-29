@@ -98,7 +98,7 @@ Os erros têm sempre o mesmo formato:
 | 401 | token ausente, inválido ou expirado; credenciais erradas no login |
 | 403 | perfil sem permissão |
 | 404 | recurso ou caminho inexistente |
-| 409 | código repetido, registro em uso ou regra de estado |
+| 409 | código repetido, registro em uso, regra de estado ou alteração simultânea do mesmo registro |
 | 413 | arquivo acima de 5 MB |
 | 415 | tipo de conteúdo não suportado |
 | 500 | erro inesperado, sem detalhes internos |
@@ -120,7 +120,7 @@ docker compose --profile test up -d --wait postgres-test
 ./mvnw -B -Pintegracao verify
 ```
 
-São 135 testes: 77 sem banco e 58 com PostgreSQL. Os testes de persistência criam um esquema próprio por classe e o removem ao final; os testes da API (`SegurancaIT` e `MapaRotaIT`) usam o esquema `public` do banco de testes e apagam os registros que criam. O GitHub Actions executa os mesmos testes a cada push e pull request.
+São 138 testes: 77 sem banco e 61 com PostgreSQL. Os testes de persistência criam um esquema próprio por classe e o removem ao final; os testes da API (`SegurancaIT`, `MapaRotaIT` e `CavernaApiIT`) usam o esquema `public` do banco de testes e apagam os registros que criam. O GitHub Actions executa os mesmos testes a cada push e pull request.
 
 ### Executar a aplicação
 
