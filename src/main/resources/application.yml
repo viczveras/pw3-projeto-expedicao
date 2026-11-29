@@ -1,3 +1,8 @@
+springdoc:
+  default-produces-media-type: application/json
+  swagger-ui:
+    persist-authorization: true
+
 spring:
   application:
     name: turmalina-pb
