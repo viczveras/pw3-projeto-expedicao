@@ -82,6 +82,7 @@ Antes de subir a aplicação pela primeira vez, copie `.env.example` para `.env`
 
 ```bash
 cp .env.example .env
+```
 
 ```bash
 docker compose up -d --wait postgres
