@@ -145,15 +145,15 @@ O perfil `demo` recria o esquema, aplica o script pós-criação e mostra no log
 
 A demonstração e o console de consultas da etapa 1 continuam disponíveis na tag `etapa-1`.
 
-### Criar um usuário
+### Credenciais de demonstração
 
-A tabela `usuario` nasce vazia e a carga de usuários de demonstração ainda não existe. Enquanto isso, com a aplicação já iniciada ao menos uma vez, crie um usuário no banco de desenvolvimento:
+Ao subir a aplicação com o perfil `demo`, a carga inicial (`DadosExemplo`) cria três usuários de teste com senha criptografada via BCrypt:
 
-```bash
-docker compose exec postgres psql -U turmalina -d turmalina -c "create extension if not exists pgcrypto; insert into usuario (login, senha_hash, perfil) values ('pesquisador', crypt('troque-esta-senha', gen_salt('bf', 10)), 'PESQUISADOR')"
-```
-
-O login é gravado em minúsculas, e os perfis são `ADMINISTRADOR`, `PESQUISADOR` e `CONSULTA`. O perfil `demo` recria as tabelas, então o usuário precisa ser criado de novo a cada subida com ele.
+| Login | Senha | Perfil | Permissões |
+|---|---|---|---|
+| `admin` | `admin123` | `ADMINISTRADOR` | Leitura, escrita e remoção em todos os recursos |
+| `pesquisador` | `pesquisador123` | `PESQUISADOR` | Leitura, escrita e remoção em recursos operacionais |
+| `consulta` | `consulta123` | `CONSULTA` | Apenas leitura (`GET`) |
 
 ### Testar pelo Swagger
 
