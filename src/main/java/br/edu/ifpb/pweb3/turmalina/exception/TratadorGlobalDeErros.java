@@ -8,6 +8,7 @@ import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -115,9 +117,19 @@ public class TratadorGlobalDeErros {
                 requisicao);
     }
 
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    ResponseEntity<ErroResposta> concorrencia(ConcurrencyFailureException e, HttpServletRequest requisicao) {
+        return responder(HttpStatus.CONFLICT, "O registro foi alterado ou removido por outra operação.", requisicao);
+    }
+
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity<ErroResposta> arquivoGrande(MaxUploadSizeExceededException e, HttpServletRequest requisicao) {
         return responder(HttpStatus.PAYLOAD_TOO_LARGE, "O arquivo excede o tamanho máximo permitido.", requisicao);
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    ResponseEntity<ErroResposta> multipartInvalido(MultipartException e, HttpServletRequest requisicao) {
+        return responder(HttpStatus.BAD_REQUEST, "O corpo multipart da requisição é inválido.", requisicao);
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
