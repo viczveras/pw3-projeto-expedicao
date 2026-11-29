@@ -1,0 +1,943 @@
+{
+  "info": {
+    "_postman_id": "a7b8c9d0-1234-4e5f-8a9b-0c1d2e3f4a5b",
+    "name": "TurmalinaPB - API REST (Etapa 2)",
+    "description": "Coleção de testes da API REST TurmalinaPB (Autenticação JWT, Cavernas, Mapa de Rota e Expedições). Configurada para os dados iniciais do perfil demo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cavernaId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "expedicaoId",
+      "value": "4",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticação",
+      "item": [
+        {
+          "name": "Login - ADMINISTRADOR (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (json.token) {",
+                  "    pm.collectionVariables.set('token', json.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"admin\",\n  \"senha\": \"admin123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login - PESQUISADOR (pesquisador)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (json.token) {",
+                  "    pm.collectionVariables.set('token', json.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"pesquisador\",\n  \"senha\": \"pesquisador123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login - CONSULTA (consulta)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (json.token) {",
+                  "    pm.collectionVariables.set('tokenConsulta', json.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"consulta\",\n  \"senha\": \"consulta123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login - Credenciais Inválidas (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"admin\",\n  \"senha\": \"senha_errada\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Cavernas",
+      "item": [
+        {
+          "name": "Listar Cavernas (Paginado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cavernas?page=0&size=10&sort=nomeOficial,asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cavernas"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "sort",
+                  "value": "nomeOficial,asc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consultar Caverna por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cavernas/{{cavernaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cavernas",
+                "{{cavernaId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Criar Caverna (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (json.id) {",
+                  "    pm.collectionVariables.set('cavernaId', json.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomeOficial\": \"Gruta da Serra Verde\",\n  \"codigoCadastroAmbiental\": \"CANIE-PB-009999\",\n  \"municipio\": \"Cabaceiras\",\n  \"uf\": \"PB\",\n  \"localizacao\": {\n    \"latitude\": -7.489512,\n    \"longitude\": -36.287431,\n    \"datum\": \"SIRGAS_2000\"\n  },\n  \"altitude\": 512.40,\n  \"extensaoConhecida\": 1840.00\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/cavernas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cavernas"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atualizar Caverna (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomeOficial\": \"Gruta da Serra Verde (Atualizada)\",\n  \"codigoCadastroAmbiental\": \"CANIE-PB-009999\",\n  \"municipio\": \"Cabaceiras\",\n  \"uf\": \"PB\",\n  \"localizacao\": {\n    \"latitude\": -7.489512,\n    \"longitude\": -36.287431,\n    \"datum\": \"SIRGAS_2000\"\n  },\n  \"altitude\": 520.00,\n  \"extensaoConhecida\": 1950.50\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/cavernas/{{cavernaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cavernas",
+                "{{cavernaId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remover Caverna (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cavernas/{{cavernaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cavernas",
+                "{{cavernaId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Criar Caverna - Dados Inválidos (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomeOficial\": \"\",\n  \"codigoCadastroAmbiental\": \"\",\n  \"municipio\": \"Cabaceiras\",\n  \"uf\": \"PB\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/cavernas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cavernas"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remover Caverna com Expedições - Conflito (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 409 Conflict', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cavernas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cavernas",
+                "1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Mapa de Rota",
+      "item": [
+        {
+          "name": "Enviar Mapa de Rota (PUT multipart/form-data - 204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "arquivo",
+                  "description": "Selecione um arquivo PNG, JPEG ou PDF de até 5 MB.",
+                  "type": "file",
+                  "src": "target/mapa-teste.png"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/expedicoes/{{expedicaoId}}/plano-seguranca/mapa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedicoes",
+                "{{expedicaoId}}",
+                "plano-seguranca",
+                "mapa"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Baixar Mapa de Rota (GET - 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedicoes/{{expedicaoId}}/plano-seguranca/mapa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedicoes",
+                "{{expedicaoId}}",
+                "plano-seguranca",
+                "mapa"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Baixar Mapa - Expedição Inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedicoes/99999/plano-seguranca/mapa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedicoes",
+                "99999",
+                "plano-seguranca",
+                "mapa"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Expedições (CRUD e Filtros)",
+      "item": [
+        {
+          "name": "Listar Expedições (Sem Filtros)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedicoes?page=0&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedicoes"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar Expedições com Filtros Combinados",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedicoes?situacao=PLANEJADA&inicioDe=2026-01-01&inicioAte=2026-12-31&cavernaId=1&orcamentoMinimo=10000.00&participanteNome=ana",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedicoes"
+              ],
+              "query": [
+                {
+                  "key": "situacao",
+                  "value": "PLANEJADA"
+                },
+                {
+                  "key": "inicioDe",
+                  "value": "2026-01-01"
+                },
+                {
+                  "key": "inicioAte",
+                  "value": "2026-12-31"
+                },
+                {
+                  "key": "cavernaId",
+                  "value": "1"
+                },
+                {
+                  "key": "orcamentoMinimo",
+                  "value": "10000.00"
+                },
+                {
+                  "key": "participanteNome",
+                  "value": "ana"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consultar Expedição por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedicoes/{{expedicaoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedicoes",
+                "{{expedicaoId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Criar Expedição (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (json.id) {",
+                  "    pm.collectionVariables.set('expedicaoId', json.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"EXP-2026-099\",\n  \"titulo\": \"Levantamento Espeleológico Piloto\",\n  \"objetivo\": \"Mapeamento topográfico e coleta de amostras minerais no salão principal.\",\n  \"cavernaId\": 1,\n  \"inicioPrevisto\": \"2026-11-10T08:00:00\",\n  \"terminoPrevisto\": \"2026-11-12T17:00:00\",\n  \"orcamentoAprovado\": 18500.00,\n  \"maxParticipantes\": 6,\n  \"setorIds\": [1],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retorno imediato pela galeria norte em caso de elevação do nível freático.\",\n    \"pontoEncontroExterno\": \"Base avançada na entrada principal da dolina\",\n    \"tempoMaximoSemComunicacaoMin\": 90,\n    \"telefoneEmergencia\": \"83999990099\",\n    \"necessitaEquipeMedica\": true\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/expedicoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedicoes"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atualizar Expedição (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Levantamento Espeleológico Piloto (Revisado)\",\n  \"objetivo\": \"Mapeamento topográfico e coleta de amostras minerais e biológicas.\",\n  \"inicioPrevisto\": \"2026-11-10T08:00:00\",\n  \"terminoPrevisto\": \"2026-11-13T17:00:00\",\n  \"orcamentoAprovado\": 21000.00,\n  \"maxParticipantes\": 8,\n  \"setorIds\": [1],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retorno imediato pela galeria norte em caso de elevação do nível freático.\",\n    \"pontoEncontroExterno\": \"Base avançada na entrada principal da dolina\",\n    \"tempoMaximoSemComunicacaoMin\": 60,\n    \"telefoneEmergencia\": \"83999990099\",\n    \"necessitaEquipeMedica\": true\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/expedicoes/{{expedicaoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedicoes",
+                "{{expedicaoId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remover Expedição (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedicoes/{{expedicaoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedicoes",
+                "{{expedicaoId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Cenários de Segurança (401 e 403)",
+      "item": [
+        {
+          "name": "Acesso sem Token - Não Autenticado (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cavernas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cavernas"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Criar Caverna com Perfil CONSULTA - Proibido (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Execute após rodar Login - CONSULTA (403)', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenConsulta}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomeOficial\": \"Gruta Bloqueada\",\n  \"codigoCadastroAmbiental\": \"CANIE-PB-403403\",\n  \"municipio\": \"Cabaceiras\",\n  \"uf\": \"PB\",\n  \"localizacao\": {\n    \"latitude\": -7.400000,\n    \"longitude\": -36.200000,\n    \"datum\": \"SIRGAS_2000\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/cavernas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cavernas"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
