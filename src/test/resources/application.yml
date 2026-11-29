@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: ${TURMALINA_TEST_DB_URL:jdbc:postgresql://localhost:5435/turmalina_test}
+    username: ${TURMALINA_TEST_DB_USER:turmalina}
+    password: ${TURMALINA_TEST_DB_PASSWORD:turmalina}
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+turmalina:
+  jwt:
+    secret: chave-de-teste-turmalina-pb-com-mais-de-32-bytes-123456
+    expiracao-segundos: 3600
