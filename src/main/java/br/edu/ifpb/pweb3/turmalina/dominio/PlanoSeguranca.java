@@ -1,5 +1,6 @@
 package br.edu.ifpb.pweb3.turmalina.dominio;
 
+import br.edu.ifpb.pweb3.turmalina.dominio.enums.SituacaoExpedicao;
 import jakarta.persistence.Basic;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -61,6 +62,14 @@ public class PlanoSeguranca extends EntidadeBase {
 
     void desvincular() {
         this.expedicao = null;
+    }
+
+    public void substituirMapaRota(byte[] mapaRota) {
+        SituacaoExpedicao situacao = expedicao.getSituacao();
+        if (situacao == SituacaoExpedicao.CONCLUIDA || situacao == SituacaoExpedicao.CANCELADA) {
+            throw new IllegalStateException("Expedição " + situacao + " não permite alterar o mapa de rota");
+        }
+        this.mapaRota = Objects.requireNonNull(mapaRota);
     }
 
     public Expedicao getExpedicao() {
