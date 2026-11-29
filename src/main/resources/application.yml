@@ -1,6 +1,8 @@
 spring:
   application:
     name: turmalina-pb
+  config:
+    import: optional:file:.env[.properties]
   datasource:
     url: ${TURMALINA_DB_URL:jdbc:postgresql://localhost:5434/turmalina}
     username: ${TURMALINA_DB_USER:turmalina}
@@ -27,3 +29,8 @@ spring:
         jdbc:
           time_zone: UTC
         format_sql: true
+
+turmalina:
+  jwt:
+    secret: ${TURMALINA_JWT_SECRET}
+    expiracao-segundos: ${TURMALINA_JWT_EXPIRACAO:3600}
