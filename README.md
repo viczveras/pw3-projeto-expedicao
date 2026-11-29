@@ -70,11 +70,17 @@ As consultas do sistema, executadas pelas classes do pacote `consulta`, estão r
 | Consultar caverna | `GET /api/cavernas/{id}` | 200 | qualquer perfil |
 | Atualizar caverna | `PUT /api/cavernas/{id}` | 200 | PESQUISADOR, ADMINISTRADOR |
 | Remover caverna | `DELETE /api/cavernas/{id}` | 204 | PESQUISADOR, ADMINISTRADOR |
+| Criar expedição | `POST /api/expedicoes` | 201 com `Location` | PESQUISADOR, ADMINISTRADOR |
+| Listar expedições | `GET /api/expedicoes` | 200, paginado | qualquer perfil |
+| Consultar expedição | `GET /api/expedicoes/{id}` | 200 | qualquer perfil |
+| Atualizar expedição | `PUT /api/expedicoes/{id}` | 200 | PESQUISADOR, ADMINISTRADOR |
+| Remover expedição | `DELETE /api/expedicoes/{id}` | 204 | PESQUISADOR, ADMINISTRADOR |
 | Enviar mapa de rota | `PUT /api/expedicoes/{id}/plano-seguranca/mapa` | 204 | PESQUISADOR, ADMINISTRADOR |
 | Baixar mapa de rota | `GET /api/expedicoes/{id}/plano-seguranca/mapa` | 200 | qualquer perfil |
 
 - **Autenticação:** exceto o login, o Swagger e a especificação OpenAPI, toda rota exige o cabeçalho `Authorization: Bearer <token>`. As senhas são gravadas com BCrypt.
-- **Paginação:** as listagens aceitam `page`, `size` (padrão 20) e `sort`, por exemplo `?page=0&size=10&sort=municipio,desc`.
+- **Paginação:** as listagens aceitam `page`, `size` (padrão 20) e `sort`, por exemplo `?page=0&size=10&sort=municipio,desc`. Sem `sort`, as expedições vêm por `inicioPrevisto`.
+- **Expedições:** o código e a caverna são definidos na criação e não mudam no `PUT`, e `setorIds` substitui a lista de setores. Expedição concluída ou cancelada não pode ser alterada, e expedição com coletas ou movimentações de equipamento não pode ser removida.
 - **Mapa de rota:** enviado como `multipart/form-data` no campo `arquivo`. Aceita PNG, JPEG ou PDF de até 5 MB, conferidos pelo conteúdo. Expedição concluída ou cancelada não aceita troca do mapa.
 
 Os erros têm sempre o mesmo formato:
@@ -120,7 +126,7 @@ docker compose --profile test up -d --wait postgres-test
 ./mvnw -B -Pintegracao verify
 ```
 
-São 138 testes: 77 sem banco e 61 com PostgreSQL. Os testes de persistência criam um esquema próprio por classe e o removem ao final; os testes da API (`SegurancaIT`, `MapaRotaIT` e `CavernaApiIT`) usam o esquema `public` do banco de testes e apagam os registros que criam. O GitHub Actions executa os mesmos testes a cada push e pull request.
+São 208 testes: 118 sem banco e 90 com PostgreSQL. Os testes de persistência criam um esquema próprio por classe e o removem ao final; os testes da API (`SegurancaIT`, `MapaRotaIT` e `CavernaApiIT`) usam o esquema `public` do banco de testes e apagam os registros que criam. O GitHub Actions executa os mesmos testes a cada push e pull request.
 
 ### Executar a aplicação
 
@@ -137,7 +143,7 @@ docker compose up -d --wait postgres
 
 Sobe a aplicação em `http://localhost:8080`, ligada ao banco de desenvolvimento. Sem apagar dados, as tabelas são criadas ou atualizadas conforme o modelo. Para usar outra porta: `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8081`. O mesmo pode ser feito dentro de um contêiner com `docker compose --profile app up --build app` (porta definida por `TURMALINA_APP_PORT`).
 
-O perfil `demo` recria o esquema, aplica o script pós-criação e mostra no log o SQL gerado com os parâmetros. **Ele apaga os dados do banco configurado.**
+O perfil `demo` recria o esquema, aplica o script pós-criação e mostra no log o SQL gerado com os parâmetros. **Ele apaga os dados do banco configurado** e grava a carga de demonstração: usuários, cavernas e expedições nas cinco situações.
 
 ```bash
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=demo
@@ -147,13 +153,15 @@ A demonstração e o console de consultas da etapa 1 continuam disponíveis na t
 
 ### Credenciais de demonstração
 
-Ao subir a aplicação com o perfil `demo`, a carga inicial (`DadosExemplo`) cria três usuários de teste com senha criptografada via BCrypt:
+A carga do perfil `demo` (`DadosExemplo`) cria três usuários, com as senhas gravadas em BCrypt:
 
 | Login | Senha | Perfil | Permissões |
 |---|---|---|---|
-| `admin` | `admin123` | `ADMINISTRADOR` | Leitura, escrita e remoção em todos os recursos |
-| `pesquisador` | `pesquisador123` | `PESQUISADOR` | Leitura, escrita e remoção em recursos operacionais |
-| `consulta` | `consulta123` | `CONSULTA` | Apenas leitura (`GET`) |
+| `admin` | `admin123` | `ADMINISTRADOR` | leitura, escrita e remoção |
+| `pesquisador` | `pesquisador123` | `PESQUISADOR` | leitura, escrita e remoção |
+| `consulta` | `consulta123` | `CONSULTA` | somente leitura (`GET`) |
+
+Sem a carga, a tabela `usuario` fica vazia e não há como entrar: suba com o perfil `demo` ao menos uma vez. Depois disso, o perfil padrão e o contêiner `app` usam os mesmos usuários, porque os dados ficam no volume do banco de desenvolvimento.
 
 ### Testar pelo Swagger
 
