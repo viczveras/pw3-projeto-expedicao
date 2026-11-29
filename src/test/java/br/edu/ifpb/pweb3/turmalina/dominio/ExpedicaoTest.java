@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -266,6 +267,86 @@ class ExpedicaoTest {
     }
 
     @Test
+    void atualizaOsDadosDeExpedicaoEmAberto() {
+        Expedicao expedicao = criarExpedicao(criarCaverna(), criarPlano(), 5);
+
+        atualizar(expedicao, INICIO.plusDays(1), TERMINO.plusDays(2), 8);
+
+        assertEquals("Novo título", expedicao.getTitulo());
+        assertEquals("Novo objetivo", expedicao.getObjetivo());
+        assertEquals(INICIO.plusDays(1), expedicao.getInicioPrevisto());
+        assertEquals(TERMINO.plusDays(2), expedicao.getTerminoPrevisto());
+        assertEquals(0, new BigDecimal("15000.00").compareTo(expedicao.getOrcamentoAprovado()));
+        assertEquals(8, expedicao.getMaxParticipantes());
+        assertEquals("EXP-2026-01", expedicao.getCodigo());
+        assertEquals(SituacaoExpedicao.PLANEJADA, expedicao.getSituacao());
+    }
+
+    @Test
+    void recusaAtualizarExpedicaoEncerrada() {
+        Expedicao concluida = criarConcluida();
+        Expedicao cancelada = criarExpedicao(criarCaverna(), criarPlano(), 5);
+        cancelada.cancelar(false);
+
+        assertThrows(IllegalStateException.class, () -> atualizar(concluida, INICIO, TERMINO, 8));
+        assertThrows(IllegalStateException.class, () -> atualizar(cancelada, INICIO, TERMINO, 8));
+        assertThrows(IllegalStateException.class, () -> atualizar(concluida, TERMINO, INICIO, 0));
+
+        assertDadosOriginais(concluida);
+        assertDadosOriginais(cancelada);
+        concluida.anexarRelatorioFinal(criarRelatorio());
+        assertTrue(concluida.getRelatorioFinal().isPresent());
+    }
+
+    @Test
+    void recusaAtualizarComPeriodoOuLimiteInvalido() {
+        Expedicao expedicao = criarExpedicao(criarCaverna(), criarPlano(), 5);
+
+        assertThrows(IllegalArgumentException.class, () -> atualizar(expedicao, INICIO, INICIO, 8));
+        assertThrows(IllegalArgumentException.class, () -> atualizar(expedicao, TERMINO, INICIO, 8));
+        assertThrows(IllegalArgumentException.class, () -> atualizar(expedicao, INICIO, TERMINO, 0));
+        assertThrows(NullPointerException.class, () -> expedicao.atualizarDados("Novo título", null, INICIO, TERMINO,
+                BigDecimal.TEN, 8));
+
+        assertDadosOriginais(expedicao);
+    }
+
+    @Test
+    void recusaLimiteMenorQueAQuantidadeDeParticipantes() {
+        Expedicao expedicao = criarExpedicao(criarCaverna(), criarPlano(), 5);
+        expedicao.adicionarParticipante(criarPessoa("11111111111"), PapelParticipante.COORDENADOR, DIARIA, 3);
+        expedicao.adicionarParticipante(criarPessoa("22222222222"), PapelParticipante.GUIA, DIARIA, 3);
+
+        assertThrows(IllegalStateException.class, () -> atualizar(expedicao, INICIO, TERMINO, 1));
+        assertDadosOriginais(expedicao);
+
+        atualizar(expedicao, INICIO, TERMINO, 2);
+        assertEquals(2, expedicao.getMaxParticipantes());
+        assertEquals(2, expedicao.getParticipacoes().size());
+    }
+
+    @Test
+    void atualizaOPlanoPreservandoOMapaDeRota() {
+        PlanoSeguranca plano = criarPlano();
+        plano.setMapaRota(new byte[]{1, 2, 3});
+        Expedicao expedicao = criarExpedicao(criarCaverna(), plano, 5);
+
+        plano.atualizarDados("Sair pela entrada lateral", "Estacionamento", 90, "83988887777", false);
+
+        assertSame(plano, expedicao.getPlanoSeguranca());
+        assertSame(expedicao, plano.getExpedicao());
+        assertEquals("Sair pela entrada lateral", plano.getProcedimentosEvacuacao());
+        assertEquals("Estacionamento", plano.getPontoEncontroExterno());
+        assertEquals(90, plano.getTempoMaximoSemComunicacaoMin());
+        assertEquals("83988887777", plano.getTelefoneEmergencia());
+        assertFalse(plano.isNecessitaEquipeMedica());
+        assertArrayEquals(new byte[]{1, 2, 3}, plano.getMapaRota());
+        assertThrows(NullPointerException.class,
+                () -> plano.atualizarDados("Outro procedimento", null, 60, "83988887777", true));
+        assertEquals("Sair pela entrada lateral", plano.getProcedimentosEvacuacao());
+    }
+
+    @Test
     void trocaMapaDeRotaSomenteAntesDeEncerrar() {
         byte[] mapa = {1, 2, 3};
         Expedicao planejada = criarExpedicao(criarCaverna(), criarPlano(), 5);
@@ -289,6 +370,20 @@ class ExpedicaoTest {
         assertThrows(UnsupportedOperationException.class, () -> expedicao.getParticipacoes().clear());
         assertThrows(UnsupportedOperationException.class, () -> expedicao.getAutorizacoes().clear());
         assertThrows(UnsupportedOperationException.class, () -> expedicao.getSetores().clear());
+    }
+
+    private void atualizar(Expedicao expedicao, LocalDateTime inicio, LocalDateTime termino, int maxParticipantes) {
+        expedicao.atualizarDados("Novo título", "Novo objetivo", inicio, termino, new BigDecimal("15000.00"),
+                maxParticipantes);
+    }
+
+    private void assertDadosOriginais(Expedicao expedicao) {
+        assertEquals("Levantamento da fauna cavernícola", expedicao.getTitulo());
+        assertEquals("Registrar a fauna dos salões", expedicao.getObjetivo());
+        assertEquals(INICIO, expedicao.getInicioPrevisto());
+        assertEquals(TERMINO, expedicao.getTerminoPrevisto());
+        assertEquals(0, new BigDecimal("12000.00").compareTo(expedicao.getOrcamentoAprovado()));
+        assertEquals(5, expedicao.getMaxParticipantes());
     }
 
     private Expedicao criarConcluida() {

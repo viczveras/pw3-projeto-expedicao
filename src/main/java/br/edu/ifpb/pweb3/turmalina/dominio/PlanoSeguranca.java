@@ -53,6 +53,19 @@ public class PlanoSeguranca extends EntidadeBase {
         this.necessitaEquipeMedica = necessitaEquipeMedica;
     }
 
+    public void atualizarDados(String procedimentosEvacuacao, String pontoEncontroExterno,
+                               int tempoMaximoSemComunicacaoMin, String telefoneEmergencia,
+                               boolean necessitaEquipeMedica) {
+        Objects.requireNonNull(procedimentosEvacuacao);
+        Objects.requireNonNull(pontoEncontroExterno);
+        Objects.requireNonNull(telefoneEmergencia);
+        this.procedimentosEvacuacao = procedimentosEvacuacao;
+        this.pontoEncontroExterno = pontoEncontroExterno;
+        this.tempoMaximoSemComunicacaoMin = tempoMaximoSemComunicacaoMin;
+        this.telefoneEmergencia = telefoneEmergencia;
+        this.necessitaEquipeMedica = necessitaEquipeMedica;
+    }
+
     void vincular(Expedicao expedicao) {
         if (this.expedicao != null && this.expedicao != expedicao) {
             throw new IllegalStateException("O plano de segurança já pertence a outra expedição");
