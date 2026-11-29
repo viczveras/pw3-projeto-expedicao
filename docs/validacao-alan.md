@@ -1,7 +1,8 @@
 # Verificação das entregas de Alan
 
-Datas: 27 e 28/09/2026. Referência: código de Alan na referência técnica da equipe (pacote de 27/09). Os fontes são
-incorporados dessa referência etapa por etapa, e não recriados do zero; cada etapa é verificada antes do commit.
+Datas: 27 e 28/09/2026 (etapa 1) e 29/11/2026 (etapa 2). Referência da etapa 1: código de Alan na referência técnica
+da equipe (pacote de 27/09). Os fontes daquela etapa são incorporados dessa referência etapa por etapa, e não recriados
+do zero; cada etapa é verificada antes do commit.
 
 ## Etapas
 
@@ -147,6 +148,79 @@ Correção: `deixarDeAbrangerSetor` recusa a remoção enquanto houver coleta na
 referências com `mesmaEntidade`, sem inicializar os proxies. Setores sem coleta continuam removíveis.
 `ExpedicaoIT.mantemNaExpedicaoOSetorComColetaRegistrada` confirma a regra com os dados carregados do banco. O lado
 da caverna (remover da caverna um setor em uso) é recusado pelas chaves estrangeiras, conforme `RemocaoSetorIT`.
+
+## Etapa 2: CRUD de expedição na API
+
+| Parte | Trabalho | Verificação |
+|---|---|---|
+| Domínio | `Expedicao.atualizarDados` e `PlanoSeguranca.atualizarDados` | `ExpedicaoTest` (5 testes novos) e `ExpedicaoIT` (1 novo); 79 testes sem banco e 47 com PostgreSQL aprovados |
+| Repositórios | `ExpedicaoRepository` e `SetorRepository` | `ExpedicaoRepositoryIT` (7 testes), com contagem de comandos SQL; 79 e 54 aprovados |
+| DTOs e mapper | 6 records em `dto/expedicao` e `ExpedicaoMapper` | `ExpedicaoEntradaTest` (8) e `ExpedicaoMapperTest` (5); 92 e 54 aprovados |
+| Serviço | `ExpedicaoService` | `ExpedicaoServiceIT` (21 testes no PostgreSQL); 92 e 75 aprovados |
+| Controlador | `ExpedicaoController` | `ExpedicaoControllerTest` (19) e roteiro HTTP na aplicação em execução; 111 e 75 aprovados |
+| Integração com a `main` | Segurança, OpenAPI e mapa de rota já incorporados, `@PreAuthorize` na remoção | `ExpedicaoPermissaoTest` (4) e roteiro HTTP com token; 118 e 87 aprovados |
+
+### Regras do PUT
+
+- **Expedição encerrada.** `atualizarDados` recusa expedição `CONCLUIDA` ou `CANCELADA` antes de qualquer outra
+  verificação, e o serviço chama esse método antes de mexer nos setores e no plano. A resposta é 409 e nada muda.
+  A regra vale só para o PUT: o relatório final continua podendo ser anexado a uma expedição `CONCLUIDA`.
+- **Limite de participantes.** Um limite menor que a quantidade já cadastrada é recusado com 409.
+- **Código e caverna.** Não fazem parte do DTO de atualização e por isso não mudam.
+- **Setores.** `setorIds` é obrigatório, e a lista enviada substitui a atual. Uma lista vazia retira todos; a ausência
+  do campo é erro 400, para que um esquecimento não esvazie a expedição. Setor com coleta não sai (falha L02) e a
+  requisição inteira é desfeita.
+- **Plano de segurança.** O plano existente é alterado no lugar. Trocá-lo por um novo acionaria `orphanRemoval` e
+  apagaria o mapa de rota; `ExpedicaoIT` e `ExpedicaoServiceIT` conferem no PostgreSQL que o arquivo permanece. Na
+  aplicação em execução, o mapa enviado por upload voltou idêntico depois de um PUT.
+
+### Regras do DELETE
+
+A remoção apaga o que pertence ao agregado (plano, autorizações, participações, relatório) e preserva caverna, setores
+e pessoas. Expedição com coleta ou com movimentação de equipamento é recusada com 409 antes de chegar ao banco:
+coletas seriam apagadas em silêncio pela cascata, e as movimentações são histórico patrimonial. A situação da
+expedição não impede a remoção; o que impede é haver registros científicos ou patrimoniais.
+
+`@PreAuthorize` exige `PESQUISADOR` ou `ADMINISTRADOR`. `ExpedicaoPermissaoTest` desliga os filtros HTTP, para que só
+a anotação possa barrar: antes dela, o perfil `CONSULTA` recebia 204 (`Status expected:<403> but was:<204>`).
+
+### Comandos SQL por operação
+
+| Operação | Comandos | Conteúdo |
+|---|---|---|
+| Listagem paginada | 1 por página, mais a contagem quando necessária | expedições com a caverna no mesmo comando, sem N+1 |
+| Consulta por id | 3 | expedição com caverna e setores, plano de segurança, participantes por projeção |
+
+### Ajustes encontrados durante a verificação
+
+**Página fora do alcance.** `GET /api/expedicoes?page=2147483647&size=2000` respondia 500: o deslocamento passa do maior
+inteiro aceito pelo JPA. `ExpedicaoServiceIT.recusaPaginaForaDoAlcance` falhou antes da correção; o serviço passou a
+responder 400.
+
+**`orm.xml` ignorado nos testes com contexto do Spring.** O Spring só lê `META-INF/orm.xml` por conta própria quando
+não há `persistence.xml` no mesmo local, e em `src/test/resources` há um. Com as consultas nomeadas no
+`ExpedicaoRepository`, o contexto não subia e 12 testes de `SegurancaIT` e `MapaRotaIT` falhavam. A propriedade
+`spring.jpa.mapping-resources` declara o arquivo, e os 87 testes com PostgreSQL passaram.
+
+### Falhas forçadas
+
+Cada regra foi quebrada temporariamente, com o código restaurado em seguida:
+
+| Camada | Alterações | Percebidas |
+|---|---|---|
+| Domínio | 8 | 8 |
+| Validações dos DTOs | 45 | 39 na primeira rodada; os testes foram reforçados e passaram a perceber as 45 |
+| Regras do serviço | 17 | 17 |
+| `@Transactional` do serviço | 5 | 4; em `listar` o resultado é o mesmo, porque a caverna já vem no mesmo comando |
+| Controlador | 11 | 11 |
+| `@PreAuthorize` da remoção | 4 | 4 |
+
+### Roteiro HTTP
+
+Com a aplicação em execução sobre uma cópia do banco de desenvolvimento, 36 requisições autenticadas como `PESQUISADOR`
+tiveram o código e o corpo esperados (200, 201 com `Location`, 204, 400, 404, 405, 409 e 415), incluindo a leitura no
+endereço do `Location`, o GET depois do PUT e o GET depois do DELETE. O perfil `CONSULTA` recebeu 200 nas leituras e
+403 em POST, PUT e DELETE; sem token, 401. Oito POST simultâneos com o mesmo código resultaram em um 201 e sete 409.
 
 ## Conferido sem ajuste
 
