@@ -15,7 +15,11 @@ import br.edu.ifpb.pweb3.turmalina.dominio.enums.Titulacao;
 import br.edu.ifpb.pweb3.turmalina.dominio.enums.UnidadeFederativa;
 import br.edu.ifpb.pweb3.turmalina.dominio.valor.Endereco;
 import br.edu.ifpb.pweb3.turmalina.dominio.valor.Localizacao;
+import br.edu.ifpb.pweb3.turmalina.repository.ExpedicaoRepository;
+import br.edu.ifpb.pweb3.turmalina.repository.ExpedicaoRepositoryImpl;
 import jakarta.persistence.EntityManager;
+import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
+import org.springframework.data.repository.core.support.RepositoryComposition.RepositoryFragments;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -81,6 +85,11 @@ final class CenarioExpedicao {
                 Instant.parse("2026-10-09T18:00:00Z"), EstadoEquipamento.BOM);
         em.persist(movimentacao);
         return movimentacao;
+    }
+
+    static ExpedicaoRepository repositorio(EntityManager em) {
+        return new JpaRepositoryFactory(em).getRepository(ExpedicaoRepository.class,
+                RepositoryFragments.just(new ExpedicaoRepositoryImpl(em)));
     }
 
     static String sufixo(int tamanho) {
