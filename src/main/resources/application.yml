@@ -1,6 +1,17 @@
+server:
+  tomcat:
+    max-swallow-size: 30MB
+
+springdoc:
+  default-produces-media-type: application/json
+  swagger-ui:
+    persist-authorization: true
+
 spring:
   application:
     name: turmalina-pb
+  config:
+    import: optional:file:.env[.properties]
   datasource:
     url: ${TURMALINA_DB_URL:jdbc:postgresql://localhost:5434/turmalina}
     username: ${TURMALINA_DB_USER:turmalina}
@@ -8,6 +19,10 @@ spring:
   web:
     locale: pt_BR
     locale-resolver: fixed
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   data:
     web:
       pageable:
@@ -28,3 +43,8 @@ spring:
         jdbc:
           time_zone: UTC
         format_sql: true
+
+turmalina:
+  jwt:
+    secret: ${TURMALINA_JWT_SECRET}
+    expiracao-segundos: ${TURMALINA_JWT_EXPIRACAO:3600}

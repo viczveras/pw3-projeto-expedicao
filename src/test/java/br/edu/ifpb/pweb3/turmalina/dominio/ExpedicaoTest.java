@@ -347,6 +347,23 @@ class ExpedicaoTest {
     }
 
     @Test
+    void trocaMapaDeRotaSomenteAntesDeEncerrar() {
+        byte[] mapa = {1, 2, 3};
+        Expedicao planejada = criarExpedicao(criarCaverna(), criarPlano(), 5);
+        Expedicao cancelada = criarExpedicao(criarCaverna(), criarPlano(), 5);
+        cancelada.cancelar(false);
+        Expedicao concluida = criarConcluida();
+
+        planejada.getPlanoSeguranca().substituirMapaRota(mapa);
+
+        assertSame(mapa, planejada.getPlanoSeguranca().getMapaRota());
+        assertThrows(IllegalStateException.class, () -> cancelada.getPlanoSeguranca().substituirMapaRota(mapa));
+        assertThrows(IllegalStateException.class, () -> concluida.getPlanoSeguranca().substituirMapaRota(mapa));
+        assertNull(cancelada.getPlanoSeguranca().getMapaRota());
+        assertNull(concluida.getPlanoSeguranca().getMapaRota());
+    }
+
+    @Test
     void impedeAlteracaoDasColecoesForaDoAgregado() {
         Expedicao expedicao = criarExpedicao(criarCaverna(), criarPlano(), 5);
 

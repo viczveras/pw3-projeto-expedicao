@@ -29,6 +29,8 @@ services:
       TURMALINA_DB_URL: jdbc:postgresql://postgres:5432/${TURMALINA_DB_NAME:-turmalina}
       TURMALINA_DB_USER: ${TURMALINA_DB_USER:-turmalina}
       TURMALINA_DB_PASSWORD: ${TURMALINA_DB_PASSWORD:-turmalina}
+      TURMALINA_JWT_SECRET: ${TURMALINA_JWT_SECRET:-turmalina-pb-chave-jwt-2026-32by}
+      TURMALINA_JWT_EXPIRACAO: ${TURMALINA_JWT_EXPIRACAO:-3600}
 
   postgres-test:
     image: postgres:17

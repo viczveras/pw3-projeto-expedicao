@@ -1,9 +1,11 @@
 package br.edu.ifpb.pweb3.turmalina.exception;
 
-import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.exc.InvalidFormatException;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
-import jakarta.servlet.http.HttpServletRequest;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -12,6 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -22,14 +26,15 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestControllerAdvice
 public class TratadorGlobalDeErros {
@@ -116,6 +121,11 @@ public class TratadorGlobalDeErros {
         return responder(HttpStatus.PAYLOAD_TOO_LARGE, "O arquivo excede o tamanho máximo permitido.", requisicao);
     }
 
+    @ExceptionHandler(MultipartException.class)
+    ResponseEntity<ErroResposta> multipartInvalido(MultipartException e, HttpServletRequest requisicao) {
+        return responder(HttpStatus.BAD_REQUEST, "O corpo multipart da requisição é inválido.", requisicao);
+    }
+
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     ResponseEntity<ErroResposta> midiaNaoSuportada(HttpMediaTypeNotSupportedException e, HttpServletRequest requisicao) {
         String mensagem = "Tipo de conteúdo não suportado: %s.".formatted(e.getContentType());
@@ -137,6 +147,17 @@ public class TratadorGlobalDeErros {
     @ExceptionHandler(NoResourceFoundException.class)
     ResponseEntity<ErroResposta> caminhoInexistente(NoResourceFoundException e, HttpServletRequest requisicao) {
         return responder(HttpStatus.NOT_FOUND, "Caminho não encontrado.", requisicao);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    ResponseEntity<ErroResposta> falhaAutenticacao(AuthenticationException e, HttpServletRequest requisicao) {
+        return responder(HttpStatus.UNAUTHORIZED, "Credenciais inválidas.", requisicao);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity<ErroResposta> acessoNegado(AccessDeniedException e, HttpServletRequest requisicao) {
+        return responder(HttpStatus.FORBIDDEN,
+                "Acesso negado: você não possui permissão para realizar esta operação.", requisicao);
     }
 
     @ExceptionHandler(Exception.class)
