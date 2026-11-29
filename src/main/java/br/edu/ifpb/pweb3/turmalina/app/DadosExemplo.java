@@ -7,6 +7,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
 import br.edu.ifpb.pweb3.turmalina.dominio.Amostra;
 import br.edu.ifpb.pweb3.turmalina.dominio.AutorizacaoAmbiental;
 import br.edu.ifpb.pweb3.turmalina.dominio.Caverna;
@@ -20,6 +23,7 @@ import br.edu.ifpb.pweb3.turmalina.dominio.Pessoa;
 import br.edu.ifpb.pweb3.turmalina.dominio.PlanoSeguranca;
 import br.edu.ifpb.pweb3.turmalina.dominio.RelatorioFinal;
 import br.edu.ifpb.pweb3.turmalina.dominio.Setor;
+import br.edu.ifpb.pweb3.turmalina.dominio.Usuario;
 import br.edu.ifpb.pweb3.turmalina.dominio.enums.CategoriaAmostra;
 import br.edu.ifpb.pweb3.turmalina.dominio.enums.CondicaoConservacao;
 import br.edu.ifpb.pweb3.turmalina.dominio.enums.DatumGeodesico;
@@ -27,6 +31,7 @@ import br.edu.ifpb.pweb3.turmalina.dominio.enums.EstadoEquipamento;
 import br.edu.ifpb.pweb3.turmalina.dominio.enums.NivelCertificacao;
 import br.edu.ifpb.pweb3.turmalina.dominio.enums.NivelDificuldade;
 import br.edu.ifpb.pweb3.turmalina.dominio.enums.PapelParticipante;
+import br.edu.ifpb.pweb3.turmalina.dominio.enums.Perfil;
 import br.edu.ifpb.pweb3.turmalina.dominio.enums.SituacaoAutorizacao;
 import br.edu.ifpb.pweb3.turmalina.dominio.enums.TipoEquipamento;
 import br.edu.ifpb.pweb3.turmalina.dominio.enums.Titulacao;
@@ -48,6 +53,11 @@ final class DadosExemplo {
         LocalDate hoje = LocalDate.now();
         Instant agora = Instant.now();
 
+        PasswordEncoder encoder = new BCryptPasswordEncoder();
+        em.persist(new Usuario("admin", encoder.encode("admin123"), Perfil.ADMINISTRADOR));
+        em.persist(new Usuario("pesquisador", encoder.encode("pesquisador123"), Perfil.PESQUISADOR));
+        em.persist(new Usuario("consulta", encoder.encode("consulta123"), Perfil.CONSULTA));
+
         Caverna gruta = new Caverna("Gruta da Serra Verde", "CANIE-PB-000123", "Cabaceiras", UnidadeFederativa.PB,
                 new Localizacao(new BigDecimal("-7.489512"), new BigDecimal("-36.287431"), DatumGeodesico.SIRGAS_2000));
         gruta.setAltitude(new BigDecimal("512.40"));
@@ -62,10 +72,16 @@ final class DadosExemplo {
 
         Caverna furna = new Caverna("Furna do Lajedo", "CANIE-PB-000456", "Boqueirão", UnidadeFederativa.PB,
                 new Localizacao(new BigDecimal("-7.482003"), new BigDecimal("-36.135877"), DatumGeodesico.SIRGAS_2000));
-        furna.adicionarSetor(new Setor("Entrada", NivelDificuldade.MODERADO,
+        Setor entradaFurna = furna.adicionarSetor(new Setor("Entrada", NivelDificuldade.MODERADO,
                 new BigDecimal("8.00"), new BigDecimal("60.00"), false));
+
+        Caverna cavernaSemUso = new Caverna("Abismo do Cariri", "CANIE-PB-000789", "São João do Cariri",
+                UnidadeFederativa.PB,
+                new Localizacao(new BigDecimal("-7.391200"), new BigDecimal("-36.532100"), DatumGeodesico.SIRGAS_2000));
+
         em.persist(gruta);
         em.persist(furna);
+        em.persist(cavernaSemUso);
 
         Endereco enderecoJp = new Endereco("Av. Primeiro de Maio", "720", null, "Jaguaribe",
                 "João Pessoa", UnidadeFederativa.PB, "58015-435");
@@ -143,8 +159,45 @@ final class DadosExemplo {
                 LocalDateTime.of(2026, 11, 3, 6, 0), LocalDateTime.of(2026, 11, 6, 18, 0),
                 new BigDecimal("18000.00"), 5,
                 new PlanoSeguranca("Abortar se o nível subir 20 cm.", "Estacionamento da trilha", 90, "83999996666", true));
+
+        Expedicao exp4 = new Expedicao("EXP-2026-004", "Prospecção geomorfológica da Entrada da Furna",
+                "Caracterizar feições cársticas e estabilidade do teto.", furna,
+                LocalDateTime.of(2026, 12, 7, 7, 0), LocalDateTime.of(2026, 12, 10, 17, 0),
+                new BigDecimal("22000.00"), 4,
+                new PlanoSeguranca("Manter contato via rádio a cada 60 minutos.", "Sede da fazenda", 120, "83999995555", true));
+        exp4.abrangerSetor(entradaFurna);
+        exp4.registrarAutorizacao(new AutorizacaoAmbiental("SUDEMA-2026/0589", "SUDEMA",
+                hoje.minusDays(5), hoje.plusMonths(6), SituacaoAutorizacao.VIGENTE, bytes("%PDF-1.7 autorizacao-004")));
+        exp4.adicionarParticipante(ana, PapelParticipante.COORDENADOR, new BigDecimal("250.00"), 4).confirmar(hoje);
+        exp4.adicionarParticipante(duda, PapelParticipante.GUIA, new BigDecimal("300.00"), 4).confirmar(hoje);
+        exp4.autorizar(hoje);
+
+        Expedicao exp5 = new Expedicao("EXP-2026-005", "Monitoramento microclimático do Salão Principal",
+                "Registrar temperatura, umidade e circulação de ar.", gruta,
+                LocalDateTime.of(2026, 11, 25, 7, 0), LocalDateTime.of(2026, 11, 28, 17, 0),
+                new BigDecimal("40000.00"), 5,
+                new PlanoSeguranca("Retorno imediato pela linha-guia em caso de chuva.", "Estacionamento da trilha", 90, "83999994444", true));
+        exp5.abrangerSetor(salao);
+        exp5.registrarAutorizacao(new AutorizacaoAmbiental("ICMBio-2026/0714", "ICMBio",
+                hoje.minusDays(7), hoje.plusMonths(6), SituacaoAutorizacao.VIGENTE, bytes("%PDF-1.7 autorizacao-005")));
+        exp5.adicionarParticipante(caio, PapelParticipante.COORDENADOR, new BigDecimal("220.00"), 4).confirmar(hoje);
+        exp5.adicionarParticipante(ravi, PapelParticipante.APOIO_TECNICO, new BigDecimal("150.00"), 4).confirmar(hoje);
+        exp5.autorizar(hoje);
+        exp5.iniciar();
+
+        Expedicao exp6 = new Expedicao("EXP-2026-006", "Inspeção preliminar da Furna do Lajedo",
+                "Avaliar condições de acesso após chuvas intensas.", furna,
+                LocalDateTime.of(2026, 9, 14, 7, 0), LocalDateTime.of(2026, 9, 16, 17, 0),
+                new BigDecimal("9000.00"), 3,
+                new PlanoSeguranca("Suspender atividade ao primeiro sinal de enxurrada.", "Sede da fazenda", 60, "83999993333", false));
+        exp6.adicionarParticipante(ana, PapelParticipante.COORDENADOR, new BigDecimal("250.00"), 3);
+        exp6.cancelar(true);
+
         em.persist(exp2);
         em.persist(exp3);
+        em.persist(exp4);
+        em.persist(exp5);
+        em.persist(exp6);
 
         MovimentacaoEquipamento m1 = new MovimentacaoEquipamento(exp1, lanterna, duda,
                 agora.minus(Duration.ofDays(40)), agora.minus(Duration.ofDays(34)), EstadoEquipamento.BOM);

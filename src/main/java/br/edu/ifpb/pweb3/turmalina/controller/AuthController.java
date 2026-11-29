@@ -9,13 +9,19 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.edu.ifpb.pweb3.turmalina.config.OpenApiConfig;
 import br.edu.ifpb.pweb3.turmalina.dto.auth.LoginEntrada;
 import br.edu.ifpb.pweb3.turmalina.dto.auth.TokenResposta;
 import br.edu.ifpb.pweb3.turmalina.security.TokenService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = "Autenticação", description = "Emissão de token JWT para acesso à API")
 public class AuthController {
 
     private final AuthenticationManager authenticationManager;
@@ -27,6 +33,11 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    @Operation(summary = "Autenticar usuário", description = "Valida login e senha e devolve um token Bearer JWT.")
+    @SecurityRequirements
+    @ApiResponse(responseCode = "200", description = "Autenticação realizada com sucesso.")
+    @ApiResponse(responseCode = "400", ref = OpenApiConfig.DADOS_INVALIDOS)
+    @ApiResponse(responseCode = "401", ref = OpenApiConfig.NAO_AUTENTICADO)
     public ResponseEntity<TokenResposta> login(@Valid @RequestBody LoginEntrada entrada) {
         Authentication autenticacao = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(entrada.login(), entrada.senha()));

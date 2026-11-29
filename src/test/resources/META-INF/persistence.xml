@@ -22,6 +22,7 @@
         <class>br.edu.ifpb.pweb3.turmalina.dominio.PlanoSeguranca</class>
         <class>br.edu.ifpb.pweb3.turmalina.dominio.AutorizacaoAmbiental</class>
         <class>br.edu.ifpb.pweb3.turmalina.dominio.Participacao</class>
+        <class>br.edu.ifpb.pweb3.turmalina.dominio.Usuario</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
         <properties>
             <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>
