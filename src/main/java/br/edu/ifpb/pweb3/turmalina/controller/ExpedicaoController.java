@@ -1,14 +1,18 @@
 package br.edu.ifpb.pweb3.turmalina.controller;
 
+import br.edu.ifpb.pweb3.turmalina.dominio.enums.SituacaoExpedicao;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoAtualizacao;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoCriacao;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoDetalhe;
+import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoFiltro;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoResumo;
 import br.edu.ifpb.pweb3.turmalina.service.ExpedicaoService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.SortDefault;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.format.annotation.DateTimeFormat.ISO;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,10 +22,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.math.BigDecimal;
 import java.net.URI;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/expedicoes")
@@ -44,8 +51,18 @@ public class ExpedicaoController {
     }
 
     @GetMapping
-    public Page<ExpedicaoResumo> listar(@SortDefault("inicioPrevisto") Pageable paginacao) {
-        return servico.listar(paginacao);
+    public Page<ExpedicaoResumo> listar(
+            @RequestParam(required = false) SituacaoExpedicao situacao,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate inicioDe,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate inicioAte,
+            @RequestParam(required = false) Long cavernaId,
+            @RequestParam(required = false) BigDecimal orcamentoMinimo,
+            @RequestParam(required = false) Long participanteId,
+            @RequestParam(required = false) String participanteNome,
+            @SortDefault("inicioPrevisto") Pageable paginacao) {
+        ExpedicaoFiltro filtro = new ExpedicaoFiltro(situacao, inicioDe, inicioAte, cavernaId, orcamentoMinimo,
+                participanteId, participanteNome);
+        return servico.listar(filtro, paginacao);
     }
 
     @GetMapping("/{id}")

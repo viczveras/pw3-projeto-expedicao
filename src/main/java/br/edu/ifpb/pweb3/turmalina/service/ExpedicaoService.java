@@ -7,6 +7,7 @@ import br.edu.ifpb.pweb3.turmalina.dominio.Setor;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoAtualizacao;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoCriacao;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoDetalhe;
+import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoFiltro;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoResumo;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.PlanoSegurancaDados;
 import br.edu.ifpb.pweb3.turmalina.exception.ConflitoException;
@@ -21,6 +22,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -30,6 +33,7 @@ public class ExpedicaoService {
 
     private static final Set<String> ORDENAVEIS = Set.of("id", "codigo", "titulo", "situacao", "inicioPrevisto",
             "terminoPrevisto", "orcamentoAprovado", "maxParticipantes");
+    private static final BigDecimal ORCAMENTO_MAXIMO = new BigDecimal("9999999999.99");
 
     private final ExpedicaoRepository repositorio;
     private final CavernaRepository cavernas;
@@ -57,10 +61,11 @@ public class ExpedicaoService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ExpedicaoResumo> listar(Pageable paginacao) {
+    public Page<ExpedicaoResumo> listar(ExpedicaoFiltro filtro, Pageable paginacao) {
+        exigirFiltroValido(filtro);
         exigirPaginaAlcancavel(paginacao);
         exigirOrdenacaoValida(paginacao.getSort());
-        return repositorio.findAll(paginacao).map(mapper::paraResumo);
+        return repositorio.buscarComFiltros(filtro, paginacao).map(mapper::paraResumo);
     }
 
     @Transactional(readOnly = true)
@@ -132,13 +137,40 @@ public class ExpedicaoService {
                 dados.tempoMaximoSemComunicacaoMin(), dados.telefoneEmergencia(), dados.necessitaEquipeMedica());
     }
 
+    private static void exigirFiltroValido(ExpedicaoFiltro filtro) {
+        exigirAnoValido("inicioDe", filtro.inicioDe());
+        exigirAnoValido("inicioAte", filtro.inicioAte());
+        if (filtro.inicioDe() != null && filtro.inicioAte() != null && filtro.inicioDe().isAfter(filtro.inicioAte())) {
+            throw new IllegalArgumentException("O parâmetro 'inicioDe' não pode ser posterior a 'inicioAte'.");
+        }
+        BigDecimal orcamento = filtro.orcamentoMinimo();
+        if (orcamento != null && (orcamento.signum() < 0 || orcamento.scale() > 2
+                || orcamento.compareTo(ORCAMENTO_MAXIMO) > 0)) {
+            throw new IllegalArgumentException(
+                    "O parâmetro 'orcamentoMinimo' deve estar entre 0 e 9999999999.99, com até 2 casas decimais.");
+        }
+        if (filtro.participanteNome() != null && filtro.participanteNome().indexOf('\0') >= 0) {
+            throw new IllegalArgumentException("O parâmetro 'participanteNome' contém caractere inválido.");
+        }
+    }
+
+    private static void exigirAnoValido(String parametro, LocalDate data) {
+        if (data != null && (data.getYear() < 1 || data.getYear() > 9999)) {
+            throw new IllegalArgumentException(
+                    "O ano do parâmetro '%s' deve estar entre 1 e 9999.".formatted(parametro));
+        }
+    }
+
     private static void exigirPaginaAlcancavel(Pageable paginacao) {
-        if (paginacao.getOffset() > Integer.MAX_VALUE) {
-            throw new IllegalArgumentException("A página solicitada está fora do alcance.");
+        if (paginacao.isPaged() && paginacao.getOffset() > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("A página solicitada está além do limite permitido.");
         }
     }
 
     private static void exigirOrdenacaoValida(Sort ordenacao) {
+        if (ordenacao.stream().anyMatch(Sort.Order::isIgnoreCase)) {
+            throw new IllegalArgumentException("A ordenação não aceita a opção 'ignorecase'.");
+        }
         ordenacao.stream()
                 .map(Sort.Order::getProperty)
                 .filter(propriedade -> !ORDENAVEIS.contains(propriedade))

@@ -6,6 +6,7 @@ import br.edu.ifpb.pweb3.turmalina.dto.caverna.CavernaResumo;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoAtualizacao;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoCriacao;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoDetalhe;
+import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoFiltro;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.ExpedicaoResumo;
 import br.edu.ifpb.pweb3.turmalina.dto.expedicao.PlanoSegurancaDados;
 import br.edu.ifpb.pweb3.turmalina.exception.ConflitoException;
@@ -26,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -35,6 +37,7 @@ import static org.hamcrest.Matchers.empty;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -177,7 +180,7 @@ class ExpedicaoControllerTest {
     void listaPaginadoOrdenandoPeloInicioPrevisto() throws Exception {
         ExpedicaoResumo resumo = new ExpedicaoResumo(7L, "EXP-2026-01", "Levantamento da fauna",
                 SituacaoExpedicao.PLANEJADA, INICIO, TERMINO, new BigDecimal("12000.00"), 1L, "Gruta de teste");
-        when(servico.listar(any())).thenReturn(new PageImpl<>(List.of(resumo), PageRequest.of(0, 20), 1));
+        when(servico.listar(any(), any())).thenReturn(new PageImpl<>(List.of(resumo), PageRequest.of(0, 20), 1));
 
         mvc.perform(get("/api/expedicoes"))
                 .andExpect(status().isOk())
@@ -193,7 +196,7 @@ class ExpedicaoControllerTest {
 
     @Test
     void repassaPaginaTamanhoEOrdenacao() throws Exception {
-        when(servico.listar(any())).thenReturn(new PageImpl<>(List.of(), PageRequest.of(2, 5), 0));
+        when(servico.listar(any(), any())).thenReturn(new PageImpl<>(List.of(), PageRequest.of(2, 5), 0));
 
         mvc.perform(get("/api/expedicoes?page=2&size=5&sort=orcamentoAprovado,desc")).andExpect(status().isOk());
 
@@ -202,11 +205,49 @@ class ExpedicaoControllerTest {
 
     @Test
     void recusaOrdenacaoNaoPermitida() throws Exception {
-        when(servico.listar(any()))
+        when(servico.listar(any(), any()))
                 .thenThrow(new IllegalArgumentException("Não é possível ordenar pela propriedade 'senha'."));
 
         erro(mvc.perform(get("/api/expedicoes?sort=senha")), 400, "Bad Request", "/api/expedicoes")
                 .andExpect(jsonPath("$.mensagem").value("Não é possível ordenar pela propriedade 'senha'."));
+    }
+
+    @Test
+    void repassaTodosOsFiltros() throws Exception {
+        when(servico.listar(any(), any())).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+
+        mvc.perform(get("/api/expedicoes?situacao=AUTORIZADA&inicioDe=2026-10-01&inicioAte=2026-10-31&cavernaId=3"
+                + "&orcamentoMinimo=1500.50&participanteId=9&participanteNome=Ana")).andExpect(status().isOk());
+
+        assertEquals(new ExpedicaoFiltro(SituacaoExpedicao.AUTORIZADA, LocalDate.of(2026, 10, 1),
+                LocalDate.of(2026, 10, 31), 3L, new BigDecimal("1500.50"), 9L, "Ana"), filtroRecebido());
+    }
+
+    @Test
+    void filtrosAusentesOuVaziosNaoSaoInformados() throws Exception {
+        when(servico.listar(any(), any())).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+        ExpedicaoFiltro vazio = new ExpedicaoFiltro(null, null, null, null, null, null, null);
+
+        mvc.perform(get("/api/expedicoes")).andExpect(status().isOk());
+        assertEquals(vazio, filtroRecebido());
+
+        clearInvocations(servico);
+        mvc.perform(get("/api/expedicoes?situacao=&inicioDe=&inicioAte=&cavernaId=&orcamentoMinimo=&participanteId=")
+                .param("participanteNome", " ")).andExpect(status().isOk());
+        assertEquals(vazio, filtroRecebido());
+    }
+
+    @Test
+    void recusaFiltroComTipoInvalido() throws Exception {
+        for (String parametro : List.of("situacao=ABERTA", "inicioDe=01/10/2026", "inicioAte=31/10/2026",
+                "inicioAte=2026-02-30", "cavernaId=abc", "orcamentoMinimo=mil", "participanteId=1.5")) {
+            String nome = parametro.substring(0, parametro.indexOf('='));
+            String valor = parametro.substring(parametro.indexOf('=') + 1);
+            erro(mvc.perform(get("/api/expedicoes?" + parametro)), 400, "Bad Request", "/api/expedicoes")
+                    .andExpect(jsonPath("$.mensagem")
+                            .value("O parâmetro '" + nome + "' recebeu um valor inválido: '" + valor + "'."));
+        }
+        verifyNoInteractions(servico);
     }
 
     @Test
@@ -306,8 +347,14 @@ class ExpedicaoControllerTest {
 
     private Pageable paginacaoRecebida() {
         ArgumentCaptor<Pageable> paginacao = ArgumentCaptor.forClass(Pageable.class);
-        verify(servico).listar(paginacao.capture());
+        verify(servico).listar(any(), paginacao.capture());
         return paginacao.getValue();
+    }
+
+    private ExpedicaoFiltro filtroRecebido() {
+        ArgumentCaptor<ExpedicaoFiltro> filtro = ArgumentCaptor.forClass(ExpedicaoFiltro.class);
+        verify(servico).listar(filtro.capture(), any());
+        return filtro.getValue();
     }
 
     private static ExpedicaoDetalhe detalhe() {

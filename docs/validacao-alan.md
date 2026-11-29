@@ -222,6 +222,43 @@ tiveram o código e o corpo esperados (200, 201 com `Location`, 204, 400, 404, 4
 endereço do `Location`, o GET depois do PUT e o GET depois do DELETE. O perfil `CONSULTA` recebeu 200 nas leituras e
 403 em POST, PUT e DELETE; sem token, 401. Oito POST simultâneos com o mesmo código resultaram em um 201 e sete 409.
 
+## Etapa 2: consulta dinâmica com Criteria API
+
+`GET /api/expedicoes` usa `ExpedicaoRepository.buscarComFiltros`, declarado no fragmento `ExpedicaoRepositoryCustom` e
+implementado em `ExpedicaoRepositoryImpl` com `EntityManager`, `CriteriaBuilder` e `CriteriaQuery`. São sete parâmetros
+opcionais e combináveis: situação, início do período, fim do período, caverna, orçamento mínimo, id e nome do
+participante. O SQL gerado em cada caso está no relatório técnico.
+
+| Decisão | Motivo | Verificação em `ExpedicaoCriteriaIT` |
+|---|---|---|
+| O predicado só é criado para filtro informado | Sem filtro, a consulta não tem `where` | SQL capturado com `StatementInspector` |
+| Join com `participacao` só com filtro de participante, e com `pessoa` só com filtro de nome | O id do participante já está na chave estrangeira | SQL capturado nos três casos |
+| `distinct` e `countDistinct` só quando há esse join | Uma expedição com dois participantes encontrados apareceria duas vezes e ocuparia duas vagas da página | Conteúdo, total e páginas de tamanho 1 |
+| `fetch` da caverna | A listagem mostra o nome da caverna; sem ele haveria um comando por caverna | Contagem de comandos |
+| Filtro da caverna pela chave estrangeira | Dispensa outro join, também na contagem | SQL capturado |
+| Contagem separada, só quando a página não responde o total | Uma página incompleta já revela o total | 1 ou 2 comandos, conforme a página |
+| `id` como último critério de ordenação | Valores iguais trocariam de posição entre páginas | Expedições com o mesmo orçamento |
+| `%`, `_` e `!` do nome tratados como texto | Um `%` digitado traria todas as expedições | Participante com os três caracteres no nome |
+| `inicioAte` inclui o dia inteiro | A comparação é `<` o início do dia seguinte | Expedições às 23:59:59 e às 00:00 |
+
+Parâmetro fora do formato, período invertido, ano fora de 1 a 9999, orçamento fora de `numeric(12,2)`, ordenação por
+propriedade fora da lista ou com `ignorecase` respondem 400.
+
+**Data em dois formatos.** Com `spring.web.locale` fixo em `pt_BR`, o Spring aceitava `inicioDe=01/10/2026` além do
+formato ISO. `ExpedicaoControllerTest.recusaFiltroComTipoInvalido` falhou (`expected:<400> but was:<200>`); com
+`@DateTimeFormat(iso = ISO.DATE)` a API aceita um formato só, o mesmo do JSON.
+
+**Sem o `distinct`.** Retirado temporariamente, `participanteNome=a` devolveu `[E1, E1, E2, E4]` no lugar de
+`[E1, E2, E4, E5]` em `naoRepeteExpedicaoComMaisDeUmParticipanteEncontrado`. Com a carga de demonstração são 9 linhas
+para 4 expedições.
+
+**Falhas forçadas.** Das 75 alterações no repositório, no filtro, no serviço e no controlador, 72 foram percebidas na
+primeira rodada. Os três testes fracos (mensagem da página fora do alcance, consulta sem paginação e formato de
+`inicioAte`) foram reforçados e as 75 passaram a ser percebidas.
+
+`./mvnw -B -Pintegracao verify`: 121 testes sem banco e 110 com PostgreSQL aprovados. Com a aplicação no perfil `demo`,
+73 requisições tiveram o resultado esperado, incluindo as combinações que devolvem zero, uma e várias expedições.
+
 ## Conferido sem ajuste
 
 - Herança JOINED com discriminador `tipo_pessoa` (`PESSOA`, `PESQUISADOR`, `GUIA`) e `pessoa_id` como chave

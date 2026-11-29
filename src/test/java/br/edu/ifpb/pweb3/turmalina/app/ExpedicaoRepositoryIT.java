@@ -6,15 +6,11 @@ import br.edu.ifpb.pweb3.turmalina.dominio.Expedicao;
 import br.edu.ifpb.pweb3.turmalina.dominio.enums.PapelParticipante;
 import br.edu.ifpb.pweb3.turmalina.repository.ExpedicaoRepository;
 import br.edu.ifpb.pweb3.turmalina.repository.SetorRepository;
-import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceUnitUtil;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 
 import java.util.List;
@@ -32,7 +28,7 @@ class ExpedicaoRepositoryIT extends IntegracaoPostgres {
                 CenarioExpedicao.caverna(em, "Gruta Alfa")).getCodigo());
 
         transacao(em -> {
-            ExpedicaoRepository repositorio = repositorio(em);
+            ExpedicaoRepository repositorio = CenarioExpedicao.repositorio(em);
             assertTrue(repositorio.existsByCodigo(codigo));
             assertFalse(repositorio.existsByCodigo("EXP-INEXISTENTE"));
             return null;
@@ -51,7 +47,7 @@ class ExpedicaoRepositoryIT extends IntegracaoPostgres {
         PersistenceUnitUtil util = fabrica().getPersistenceUnitUtil();
 
         transacao(em -> {
-            ExpedicaoRepository repositorio = repositorio(em);
+            ExpedicaoRepository repositorio = CenarioExpedicao.repositorio(em);
             Expedicao expedicao = contarComandos(1, () -> repositorio.buscarComCavernaESetores(id)).orElseThrow();
 
             assertTrue(util.isLoaded(expedicao.getCaverna()));
@@ -70,7 +66,7 @@ class ExpedicaoRepositoryIT extends IntegracaoPostgres {
                 CenarioExpedicao.caverna(em, "Gruta Alfa", "Entrada")).getId());
 
         transacao(em -> {
-            assertTrue(repositorio(em).buscarComCavernaESetores(id).orElseThrow().getSetores().isEmpty());
+            assertTrue(CenarioExpedicao.repositorio(em).buscarComCavernaESetores(id).orElseThrow().getSetores().isEmpty());
             return null;
         });
     }
@@ -88,7 +84,7 @@ class ExpedicaoRepositoryIT extends IntegracaoPostgres {
         });
 
         transacao(em -> {
-            ExpedicaoRepository repositorio = repositorio(em);
+            ExpedicaoRepository repositorio = CenarioExpedicao.repositorio(em);
             List<ParticipanteResumo> participantes = contarComandos(1, () -> repositorio.listarParticipantes(ids[0]));
 
             assertEquals(List.of("Ana Beatriz Lima", "Caio Nóbrega"),
@@ -114,35 +110,11 @@ class ExpedicaoRepositoryIT extends IntegracaoPostgres {
         });
 
         transacao(em -> {
-            ExpedicaoRepository repositorio = repositorio(em);
+            ExpedicaoRepository repositorio = CenarioExpedicao.repositorio(em);
             assertTrue(repositorio.possuiColeta(ids[0]));
             assertFalse(repositorio.possuiMovimentacao(ids[0]));
             assertFalse(repositorio.possuiColeta(ids[1]));
             assertTrue(repositorio.possuiMovimentacao(ids[1]));
-            return null;
-        });
-    }
-
-    @Test
-    void listaPaginaComCavernaSemConsultasAdicionais() {
-        transacao(em -> {
-            for (String nome : List.of("Gruta Alfa", "Furna Beta", "Lapa Gama")) {
-                CenarioExpedicao.expedicao(em, CenarioExpedicao.caverna(em, nome));
-            }
-            return null;
-        });
-
-        transacao(em -> {
-            ExpedicaoRepository repositorio = repositorio(em);
-            Page<Expedicao> pagina = contarComandos(2, () -> {
-                Page<Expedicao> encontrada = repositorio.findAll(PageRequest.of(0, 2, Sort.by("inicioPrevisto", "id")));
-                encontrada.forEach(e -> e.getCaverna().getNomeOficial());
-                return encontrada;
-            });
-
-            assertEquals(2, pagina.getNumberOfElements());
-            assertTrue(pagina.getTotalElements() >= 3);
-            assertTrue(pagina.hasNext());
             return null;
         });
     }
@@ -160,10 +132,6 @@ class ExpedicaoRepositoryIT extends IntegracaoPostgres {
             assertEquals(2, contarComandos(1, () -> setores.findAllById(List.of(ids[0], ids[1], -1L))).size());
             return null;
         });
-    }
-
-    private ExpedicaoRepository repositorio(EntityManager em) {
-        return new JpaRepositoryFactory(em).getRepository(ExpedicaoRepository.class);
     }
 
     private <T> T contarComandos(long esperado, Supplier<T> consulta) {
