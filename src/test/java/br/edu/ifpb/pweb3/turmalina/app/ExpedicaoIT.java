@@ -111,6 +111,34 @@ class ExpedicaoIT extends IntegracaoPostgres {
     }
 
     @Test
+    void atualizarOPlanoMantemOMapaDeRotaSemOCarregar() {
+        Long id = transacao(em -> {
+            Expedicao expedicao = novaExpedicao(em, 5);
+            expedicao.getPlanoSeguranca().setMapaRota(MAPA);
+            return expedicao.getId();
+        });
+        Object oid = transacao(em -> mapaDaExpedicao(em, id));
+        PersistenceUnitUtil util = fabrica().getPersistenceUnitUtil();
+
+        Long plano = transacao(em -> {
+            PlanoSeguranca atual = em.find(Expedicao.class, id).getPlanoSeguranca();
+            atual.atualizarDados("Sair pela entrada lateral", "Estacionamento", 90, "83988887777", false);
+            em.flush();
+            assertFalse(util.isLoaded(atual, "mapaRota"));
+            return atual.getId();
+        });
+
+        transacao(em -> {
+            PlanoSeguranca atual = em.find(Expedicao.class, id).getPlanoSeguranca();
+            assertEquals(plano, atual.getId());
+            assertEquals("Sair pela entrada lateral", atual.getProcedimentosEvacuacao());
+            assertEquals(oid, mapaDaExpedicao(em, id));
+            assertArrayEquals(MAPA, atual.getMapaRota());
+            return null;
+        });
+    }
+
+    @Test
     void mantemNaExpedicaoOSetorComColetaRegistrada() {
         Long[] ids = transacao(em -> {
             Expedicao expedicao = novaExpedicao(em, 5);
@@ -317,6 +345,11 @@ class ExpedicaoIT extends IntegracaoPostgres {
     private AutorizacaoAmbiental novaAutorizacao(SituacaoAutorizacao situacao) {
         return new AutorizacaoAmbiental("AUT-" + UUID.randomUUID().toString().substring(0, 20), "ICMBio",
                 LocalDate.of(2026, 9, 1), LocalDate.of(2026, 12, 31), situacao, PDF);
+    }
+
+    private Object mapaDaExpedicao(EntityManager em, Long id) {
+        return valorNativo(em, "select cast(p.mapa_rota as bigint) from {h-schema}plano_seguranca p "
+                + "join {h-schema}expedicao e on e.plano_seguranca_id = p.id where e.id = ?", id);
     }
 
     private Object valorNativo(EntityManager em, String sql, Long id) {

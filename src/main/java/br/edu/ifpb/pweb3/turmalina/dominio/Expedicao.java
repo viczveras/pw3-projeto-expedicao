@@ -114,12 +114,7 @@ public class Expedicao extends EntidadeBase {
     public Expedicao(String codigo, String titulo, String objetivo, Caverna caverna,
                      LocalDateTime inicioPrevisto, LocalDateTime terminoPrevisto,
                      BigDecimal orcamentoAprovado, int maxParticipantes, PlanoSeguranca planoSeguranca) {
-        if (!terminoPrevisto.isAfter(inicioPrevisto)) {
-            throw new IllegalArgumentException("O término previsto deve ser posterior ao início");
-        }
-        if (maxParticipantes <= 0) {
-            throw new IllegalArgumentException("A expedição deve admitir ao menos um participante");
-        }
+        validarPeriodoELimite(inicioPrevisto, terminoPrevisto, maxParticipantes);
         this.codigo = Objects.requireNonNull(codigo);
         this.titulo = Objects.requireNonNull(titulo);
         this.objetivo = Objects.requireNonNull(objetivo);
@@ -129,6 +124,27 @@ public class Expedicao extends EntidadeBase {
         this.orcamentoAprovado = Objects.requireNonNull(orcamentoAprovado);
         this.maxParticipantes = maxParticipantes;
         definirPlanoSeguranca(planoSeguranca);
+    }
+
+    public void atualizarDados(String titulo, String objetivo, LocalDateTime inicioPrevisto,
+                               LocalDateTime terminoPrevisto, BigDecimal orcamentoAprovado, int maxParticipantes) {
+        if (isEncerrada()) {
+            throw new IllegalStateException("Expedição " + situacao + " não pode ser alterada");
+        }
+        validarPeriodoELimite(inicioPrevisto, terminoPrevisto, maxParticipantes);
+        if (maxParticipantes < participacoes.size()) {
+            throw new IllegalStateException("O limite não pode ser menor que os " + participacoes.size()
+                    + " participantes já cadastrados");
+        }
+        Objects.requireNonNull(titulo);
+        Objects.requireNonNull(objetivo);
+        Objects.requireNonNull(orcamentoAprovado);
+        this.titulo = titulo;
+        this.objetivo = objetivo;
+        this.inicioPrevisto = inicioPrevisto;
+        this.terminoPrevisto = terminoPrevisto;
+        this.orcamentoAprovado = orcamentoAprovado;
+        this.maxParticipantes = maxParticipantes;
     }
 
     public void abrangerSetor(Setor setor) {
@@ -233,11 +249,25 @@ public class Expedicao extends EntidadeBase {
     }
 
     public void cancelar(boolean emergencial) {
-        if (situacao == SituacaoExpedicao.CONCLUIDA || situacao == SituacaoExpedicao.CANCELADA) {
+        if (isEncerrada()) {
             throw new IllegalStateException("Expedição " + situacao + " não pode ser cancelada");
         }
         situacao = SituacaoExpedicao.CANCELADA;
         cancelamentoEmergencial = emergencial;
+    }
+
+    private boolean isEncerrada() {
+        return situacao == SituacaoExpedicao.CONCLUIDA || situacao == SituacaoExpedicao.CANCELADA;
+    }
+
+    private static void validarPeriodoELimite(LocalDateTime inicioPrevisto, LocalDateTime terminoPrevisto,
+                                              int maxParticipantes) {
+        if (!terminoPrevisto.isAfter(inicioPrevisto)) {
+            throw new IllegalArgumentException("O término previsto deve ser posterior ao início");
+        }
+        if (maxParticipantes <= 0) {
+            throw new IllegalArgumentException("A expedição deve admitir ao menos um participante");
+        }
     }
 
     private void exigirSituacao(SituacaoExpedicao esperada) {
