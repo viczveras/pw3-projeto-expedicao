@@ -1,10 +1,13 @@
 # TurmalinaPB Expedições Científicas Subterrâneas
 
-Projeto I da disciplina Programação para a Web 3 (IFPB, Bacharelado em Engenharia de Software). O projeto modela um sistema de expedições científicas em cavernas e faz o mapeamento objeto-relacional desse modelo para o PostgreSQL com Jakarta Persistence.
+Projeto da disciplina Programação para a Web 3 (IFPB, Bacharelado em Engenharia de Software). O projeto modela um sistema de expedições científicas em cavernas, em duas etapas:
+
+- **Etapa 1:** mapeamento objeto-relacional do modelo para o PostgreSQL com Jakarta Persistence (tag `etapa-1`).
+- **Etapa 2:** API REST com Spring Boot sobre esse modelo, com autenticação JWT. Está em desenvolvimento; a seção [API REST](#api-rest) descreve o que já funciona.
 
 Equipe: Victor Véras, Alan Borba e Ícaro Pontes.
 
-## Entregáveis
+## Entregáveis da etapa 1
 
 | Entregável pedido no enunciado | Onde está |
 |---|---|
@@ -18,7 +21,7 @@ Equipe: Victor Véras, Alan Borba e Ícaro Pontes.
 ## Tecnologias
 
 - Java 21
-- Spring Boot 3.5 (Spring Web, Spring Data JPA e Bean Validation)
+- Spring Boot 3.5 (Spring Web, Spring Data JPA, Bean Validation e Spring Security com JWT)
 - Jakarta Persistence 3.1 com Hibernate ORM 6.6
 - springdoc-openapi 2.8 e MapStruct 1.6
 - PostgreSQL 17
@@ -28,12 +31,12 @@ Equipe: Victor Véras, Alan Borba e Ícaro Pontes.
 
 ## Modelo
 
-O modelo tem 14 entidades: `Caverna`, `Setor`, `Pessoa`, `Pesquisador`, `GuiaEspeleologia`, `Expedicao`, `PlanoSeguranca`, `AutorizacaoAmbiental`, `Participacao`, `Equipamento`, `MovimentacaoEquipamento`, `Coleta`, `Amostra` e `RelatorioFinal`.
+O modelo do domínio tem 14 entidades: `Caverna`, `Setor`, `Pessoa`, `Pesquisador`, `GuiaEspeleologia`, `Expedicao`, `PlanoSeguranca`, `AutorizacaoAmbiental`, `Participacao`, `Equipamento`, `MovimentacaoEquipamento`, `Coleta`, `Amostra` e `RelatorioFinal`. A etapa 2 acrescenta a entidade `Usuario`, usada na autenticação.
 
 - **Herança:** `Pesquisador` e `GuiaEspeleologia` especializam `Pessoa` com a estratégia `JOINED`. Cada especialização tem tabela própria ligada à tabela `pessoa`, e a coluna `tipo_pessoa` identifica o tipo de cada registro.
 - **Tipos incorporáveis:** `Localizacao` fica na tabela `caverna`, e `Endereco` fica na tabela `pessoa`. Nenhum dos dois tem identidade ou tabela própria.
 - **Associações:** há relações 1:1 (expedição e plano de segurança, expedição e relatório final), 1:N (caverna e setores, expedição e coletas, coleta e amostras) e duas entidades associativas (`Participacao` e `MovimentacaoEquipamento`).
-- **Tipos de dados:** as 17 enumerações são gravadas como texto, os campos lógicos são `boolean` do PostgreSQL, as datas usam `java.time`, os valores monetários e as medições usam `numeric` com precisão definida, e os arquivos são objetos grandes (`@Lob`).
+- **Tipos de dados:** as 18 enumerações são gravadas como texto, os campos lógicos são `boolean` do PostgreSQL, as datas usam `java.time`, os valores monetários e as medições usam `numeric` com precisão definida, e os arquivos são objetos grandes (`@Lob`).
 - **Integridade:** os identificadores são gerados pelo banco (`IDENTITY`). As regras de obrigatoriedade, tamanho, unicidade e valores válidos estão nas anotações e são criadas como restrições no esquema. O script `META-INF/sql/pos-criacao.sql` cria as regras que o Hibernate não gera, como a de uma única autorização vigente por expedição.
 
 As justificativas de cada decisão estão no [relatório técnico](docs/relatorio-tecnico.md).
@@ -57,6 +60,49 @@ As listagens usam projeções e `join fetch` para buscar apenas o necessário, e
 
 As consultas do sistema, executadas pelas classes do pacote `consulta`, estão registradas em `src/main/resources/META-INF/orm.xml`, com o cabeçalho da JPA 3.1, e nenhuma está em anotações nas entidades. São 14 consultas nomeadas: 12 em JPQL e 2 em SQL nativo. As nativas usam recursos do PostgreSQL que a JPQL não oferece: um ranking de pesquisadores com `dense_rank()` e um resumo financeiro por caverna com `count(...) filter (where ...)`. O Spring Boot carrega o `META-INF/orm.xml` automaticamente na subida, e o `persistence.xml` usado pelos testes o declara com `<mapping-file>`.
 
+## API REST
+
+| Operação | Método e URI | Sucesso | Perfis |
+|---|---|---|---|
+| Login | `POST /api/auth/login` | 200 | público |
+| Criar caverna | `POST /api/cavernas` | 201 com `Location` | PESQUISADOR, ADMINISTRADOR |
+| Listar cavernas | `GET /api/cavernas` | 200, paginado | qualquer perfil |
+| Consultar caverna | `GET /api/cavernas/{id}` | 200 | qualquer perfil |
+| Atualizar caverna | `PUT /api/cavernas/{id}` | 200 | PESQUISADOR, ADMINISTRADOR |
+| Remover caverna | `DELETE /api/cavernas/{id}` | 204 | PESQUISADOR, ADMINISTRADOR |
+| Enviar mapa de rota | `PUT /api/expedicoes/{id}/plano-seguranca/mapa` | 204 | PESQUISADOR, ADMINISTRADOR |
+| Baixar mapa de rota | `GET /api/expedicoes/{id}/plano-seguranca/mapa` | 200 | qualquer perfil |
+
+- **Autenticação:** exceto o login, o Swagger e a especificação OpenAPI, toda rota exige o cabeçalho `Authorization: Bearer <token>`. As senhas são gravadas com BCrypt.
+- **Paginação:** as listagens aceitam `page`, `size` (padrão 20) e `sort`, por exemplo `?page=0&size=10&sort=municipio,desc`.
+- **Mapa de rota:** enviado como `multipart/form-data` no campo `arquivo`. Aceita PNG, JPEG ou PDF de até 5 MB, conferidos pelo conteúdo. Expedição concluída ou cancelada não aceita troca do mapa.
+
+Os erros têm sempre o mesmo formato:
+
+```json
+{
+  "instante": "2026-12-02T14:05:31Z",
+  "status": 400,
+  "erro": "Bad Request",
+  "mensagem": "Há campos inválidos na requisição.",
+  "caminho": "/api/cavernas",
+  "campos": [
+    { "campo": "nomeOficial", "mensagem": "não deve estar em branco" }
+  ]
+}
+```
+
+| Status | Quando |
+|---|---|
+| 400 | dados, parâmetro, JSON ou arquivo inválido |
+| 401 | token ausente, inválido ou expirado; credenciais erradas no login |
+| 403 | perfil sem permissão |
+| 404 | recurso ou caminho inexistente |
+| 409 | código repetido, registro em uso, regra de estado ou alteração simultânea do mesmo registro |
+| 413 | arquivo acima de 5 MB |
+| 415 | tipo de conteúdo não suportado |
+| 500 | erro inesperado, sem detalhes internos |
+
 ## Como executar
 
 É preciso ter o JDK 21 e o Docker Desktop. O Maven não precisa ser instalado. Os comandos abaixo são executados na raiz do repositório. No PowerShell, use `.\mvnw.cmd` no lugar de `./mvnw`; para os acentos aparecerem corretamente no terminal do Windows, execute `chcp 65001` antes.
@@ -74,11 +120,11 @@ docker compose --profile test up -d --wait postgres-test
 ./mvnw -B -Pintegracao verify
 ```
 
-São 120 testes: 74 sem banco e 46 com PostgreSQL. Cada classe de teste com banco cria um esquema próprio e o remove ao final. O GitHub Actions executa os mesmos testes a cada push e pull request.
+São 138 testes: 77 sem banco e 61 com PostgreSQL. Os testes de persistência criam um esquema próprio por classe e o removem ao final; os testes da API (`SegurancaIT`, `MapaRotaIT` e `CavernaApiIT`) usam o esquema `public` do banco de testes e apagam os registros que criam. O GitHub Actions executa os mesmos testes a cada push e pull request.
 
 ### Executar a aplicação
 
-Antes de subir a aplicação pela primeira vez, copie `.env.example` para `.env` na raiz do projeto (no PowerShell, use `Copy-Item .env.example .env`):
+Antes de subir a aplicação pela primeira vez, copie `.env.example` para `.env` na raiz do projeto (no PowerShell, use `Copy-Item .env.example .env`). Sem o `.env`, a execução local falha por falta de `TURMALINA_JWT_SECRET`.
 
 ```bash
 cp .env.example .env
@@ -89,7 +135,7 @@ docker compose up -d --wait postgres
 ./mvnw spring-boot:run
 ```
 
-Sobe a aplicação em `http://localhost:8080`, ligada ao banco de desenvolvimento. Sem apagar dados, as tabelas são criadas ou atualizadas conforme o modelo. A documentação OpenAPI fica em `/swagger-ui.html` e `/v3/api-docs`. Para usar outra porta: `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8081`. O mesmo pode ser feito dentro de um contêiner com `docker compose --profile app up --build app` (porta definida por `TURMALINA_APP_PORT`).
+Sobe a aplicação em `http://localhost:8080`, ligada ao banco de desenvolvimento. Sem apagar dados, as tabelas são criadas ou atualizadas conforme o modelo. Para usar outra porta: `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8081`. O mesmo pode ser feito dentro de um contêiner com `docker compose --profile app up --build app` (porta definida por `TURMALINA_APP_PORT`).
 
 O perfil `demo` recria o esquema, aplica o script pós-criação e mostra no log o SQL gerado com os parâmetros. **Ele apaga os dados do banco configurado.**
 
@@ -99,6 +145,25 @@ O perfil `demo` recria o esquema, aplica o script pós-criação e mostra no log
 
 A demonstração e o console de consultas da etapa 1 continuam disponíveis na tag `etapa-1`.
 
+### Criar um usuário
+
+A tabela `usuario` nasce vazia e a carga de usuários de demonstração ainda não existe. Enquanto isso, com a aplicação já iniciada ao menos uma vez, crie um usuário no banco de desenvolvimento:
+
+```bash
+docker compose exec postgres psql -U turmalina -d turmalina -c "create extension if not exists pgcrypto; insert into usuario (login, senha_hash, perfil) values ('pesquisador', crypt('troque-esta-senha', gen_salt('bf', 10)), 'PESQUISADOR')"
+```
+
+O login é gravado em minúsculas, e os perfis são `ADMINISTRADOR`, `PESQUISADOR` e `CONSULTA`. O perfil `demo` recria as tabelas, então o usuário precisa ser criado de novo a cada subida com ele.
+
+### Testar pelo Swagger
+
+1. Abra `http://localhost:8080/swagger-ui.html`.
+2. Execute `POST /api/auth/login` com o login e a senha e copie o valor de `token` da resposta.
+3. Clique em **Authorize** e cole só o token, sem o prefixo `Bearer`.
+4. Execute as demais operações. O token vale 1 hora por padrão.
+
+A especificação OpenAPI fica em `/v3/api-docs`.
+
 ### Bancos e configuração
 
 | Banco | Endereço | Uso |
@@ -106,7 +171,18 @@ A demonstração e o console de consultas da etapa 1 continuam disponíveis na t
 | Desenvolvimento | `localhost:5434`, base `turmalina` | aplicação e perfil `demo`; os dados ficam no volume `dados-postgres` |
 | Testes | `localhost:5435`, base `turmalina_test` | testes com PostgreSQL; os dados ficam só na memória do contêiner |
 
-Para configurar o ambiente local e o Docker Compose, copie `.env.example` para `.env`. Além da conexão com o banco (`TURMALINA_DB_URL`, `TURMALINA_DB_USER` e `TURMALINA_DB_PASSWORD`), a autenticação JWT usa `TURMALINA_JWT_SECRET` (chave secreta HMAC-SHA256 com pelo menos 32 bytes para assinar os tokens, carregada automaticamente do `.env` na subida) e `TURMALINA_JWT_EXPIRACAO` (tempo de validade do token em segundos, padrão `3600`). Para desligar os bancos, use `docker compose --profile test down`.
+As variáveis abaixo podem ser definidas no ambiente ou no `.env`, que é lido pelo Docker Compose e pela execução local:
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `TURMALINA_JWT_SECRET` | nenhum na execução local; valor de desenvolvimento no contêiner `app` | chave HMAC-SHA256 que assina os tokens, com pelo menos 32 bytes |
+| `TURMALINA_JWT_EXPIRACAO` | `3600` | validade do token, em segundos |
+| `TURMALINA_DB_USER` e `TURMALINA_DB_PASSWORD` | `turmalina` | credenciais do banco |
+| `TURMALINA_DB_URL` | `jdbc:postgresql://localhost:5434/turmalina` | conexão da execução local |
+| `TURMALINA_DB_PORT` e `TURMALINA_DB_NAME` | `5434` e `turmalina` | porta e nome do banco no Docker Compose; se mudarem, ajuste também `TURMALINA_DB_URL` |
+| `TURMALINA_APP_PORT` | `8080` | porta do contêiner `app` |
+
+Para desligar os bancos, use `docker compose --profile test down`.
 
 ## Estrutura do repositório
 

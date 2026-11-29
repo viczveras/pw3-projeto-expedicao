@@ -8,6 +8,7 @@ import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
@@ -114,6 +115,11 @@ public class TratadorGlobalDeErros {
         return responder(HttpStatus.CONFLICT,
                 "A operação viola uma restrição dos dados: registro duplicado ou ainda referenciado por outro.",
                 requisicao);
+    }
+
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    ResponseEntity<ErroResposta> concorrencia(ConcurrencyFailureException e, HttpServletRequest requisicao) {
+        return responder(HttpStatus.CONFLICT, "O registro foi alterado ou removido por outra operação.", requisicao);
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

@@ -40,6 +40,9 @@ public class CavernaService {
 
     @Transactional(readOnly = true)
     public Page<CavernaResumo> listar(Pageable paginacao) {
+        if (paginacao.isPaged() && paginacao.getOffset() > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("A página solicitada está além do limite permitido.");
+        }
         return repositorio.findAll(paginacao).map(mapper::paraResumo);
     }
 
