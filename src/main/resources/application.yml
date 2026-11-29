@@ -15,6 +15,7 @@ spring:
         default-page-size: 20
   jpa:
     open-in-view: false
+    mapping-resources: META-INF/orm.xml
     hibernate:
       ddl-auto: update
       naming:
