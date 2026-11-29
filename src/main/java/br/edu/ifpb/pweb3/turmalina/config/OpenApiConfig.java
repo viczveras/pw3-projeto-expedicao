@@ -28,6 +28,8 @@ public class OpenApiConfig {
     public static final String SEM_PERMISSAO = "#/components/responses/SemPermissao";
     public static final String NAO_ENCONTRADO = "#/components/responses/NaoEncontrado";
     public static final String CONFLITO = "#/components/responses/Conflito";
+    public static final String ARQUIVO_GRANDE = "#/components/responses/ArquivoGrande";
+    public static final String MIDIA_NAO_SUPORTADA = "#/components/responses/MidiaNaoSuportada";
     public static final String ERRO_INTERNO = "#/components/responses/ErroInterno";
 
     private static final Instant INSTANTE_EXEMPLO = Instant.parse("2026-12-02T14:05:31Z");
@@ -76,6 +78,12 @@ public class OpenApiConfig {
                         exemplo(HttpStatus.CONFLICT,
                                 "A operação viola uma restrição dos dados: registro duplicado ou ainda referenciado por outro.",
                                 "/api/recursos", List.of())))
+                .addResponses("ArquivoGrande", resposta("Arquivo acima do tamanho permitido.",
+                        exemplo(HttpStatus.PAYLOAD_TOO_LARGE, "O arquivo excede o tamanho máximo permitido.",
+                                "/api/recursos/1/arquivo", List.of())))
+                .addResponses("MidiaNaoSuportada", resposta("Tipo de conteúdo da requisição não suportado.",
+                        exemplo(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Tipo de conteúdo não suportado: text/plain.",
+                                "/api/recursos/1/arquivo", List.of())))
                 .addResponses("ErroInterno", resposta("Erro inesperado no servidor.",
                         exemplo(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno no servidor.", "/api/recursos",
                                 List.of())));

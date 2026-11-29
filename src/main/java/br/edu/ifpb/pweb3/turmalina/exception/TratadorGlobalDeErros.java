@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -118,6 +119,11 @@ public class TratadorGlobalDeErros {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity<ErroResposta> arquivoGrande(MaxUploadSizeExceededException e, HttpServletRequest requisicao) {
         return responder(HttpStatus.PAYLOAD_TOO_LARGE, "O arquivo excede o tamanho máximo permitido.", requisicao);
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    ResponseEntity<ErroResposta> multipartInvalido(MultipartException e, HttpServletRequest requisicao) {
+        return responder(HttpStatus.BAD_REQUEST, "O corpo multipart da requisição é inválido.", requisicao);
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
