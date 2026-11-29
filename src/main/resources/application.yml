@@ -27,3 +27,8 @@ spring:
         jdbc:
           time_zone: UTC
         format_sql: true
+
+turmalina:
+  jwt:
+    secret: ${TURMALINA_JWT_SECRET}
+    expiracao-segundos: ${TURMALINA_JWT_EXPIRACAO:3600}
