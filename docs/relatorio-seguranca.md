@@ -49,11 +49,11 @@ As regras de autorização combinam restrições declarativas por rota e método
 
 ## 3. Tratamento Padronizado de Falhas de Segurança e Upload
 
-As respostas de erro de autenticação e autorização seguem o contrato único `ErroResposta` (JSON em UTF-8 com `instante`, `status`, `erro`, `mensagem` e `caminho`), evitando vazamento de stack traces ou detalhes internos:
+As respostas de erro de autenticação e autorização seguem o contrato único `ErroResposta` (JSON em UTF-8 com `instante`, `status`, `erro`, `mensagem`, `caminho` e `campos`), evitando vazamento de stack traces ou detalhes internos:
 
-- **`401 Unauthorized` (`AutenticacaoEntryPoint`):** acionado quando o cabeçalho `Authorization: Bearer <token>` está ausente, malformado, expirado, com assinatura inválida ou quando as credenciais enviadas em `POST /api/auth/login` são inválidas.
+- **`401 Unauthorized` (`AutenticacaoEntryPoint` e `TratadorGlobalDeErros`):** acionado pelo `AutenticacaoEntryPoint` quando o cabeçalho `Authorization: Bearer <token>` está ausente, malformado, expirado ou com assinatura inválida; tentativas de login com credenciais inválidas em `POST /api/auth/login` são tratadas e respondidas pelo `TratadorGlobalDeErros`.
 - **`403 Forbidden` (`AcessoNegadoHandler`):** acionado quando um token válido é apresentado, mas o perfil associado (por exemplo, `CONSULTA`) não possui permissão para executar operações de escrita (`POST`, `PUT`) ou exclusão (`DELETE`).
-- **Validação de integridade de arquivos (`MapaRotaController` / `MapaRotaService`):** além da restrição de perfil no upload (`PUT /api/expedicoes/{id}/plano-seguranca/mapa`), o conteúdo binário do arquivo enviado via `multipart/form-data` é inspecionado (magic bytes) para aceitar apenas PNG, JPEG ou PDF de até 5 MB (`413 Payload Too Large` e `415 Unsupported Media Type`).
+- **Validação de integridade de arquivos (`MapaRotaController` / `MapaRotaService`):** além da restrição de perfil no upload (`PUT /api/expedicoes/{id}/plano-seguranca/mapa`), o conteúdo binário do arquivo enviado via `multipart/form-data` é inspecionado (magic bytes) para aceitar apenas PNG, JPEG ou PDF de até 5 MB, retornando `400 Bad Request` para arquivo vazio ou de tipo inválido e `413 Payload Too Large` quando o limite de tamanho é excedido.
 
 ---
 
@@ -61,9 +61,10 @@ As respostas de erro de autenticação e autorização seguem o contrato único 
 
 ### 4.1. Testes Automatizados de Integração
 A suíte de testes de integração (`mvnw.cmd -B -Pintegracao verify`) valida os controles de segurança contra banco PostgreSQL real:
-- **`SegurancaIT`:** verifica login com credenciais válidas e inválidas (`401`), rejeição de requisições sem token ou com token adulterado/expirado (`401`), acesso de leitura permitido ao perfil `CONSULTA` (`200`), bloqueio de criação/atualização/remoção para `CONSULTA` (`403`) e liberação de operações de escrita para `PESQUISADOR` e `ADMINISTRADOR`.
-- **`CavernaApiIT` e `MapaRotaIT`:** validam o fluxo completo autenticado de CRUD e upload/download de arquivos, além das respostas de erro (`400`, `403`, `404`, `409`, `413`, `415`).
+- **`SegurancaIT`:** verifica login com credenciais válidas e inválidas (`401`), rejeição de requisições sem token (`401`), acesso de leitura permitido ao perfil `CONSULTA` (`200`), bloqueio de criação/atualização/remoção para `CONSULTA` (`403`) e liberação de operações de escrita para `PESQUISADOR` e `ADMINISTRADOR` (não cobre cenários de token adulterado ou expirado).
+- **`CavernaApiIT`:** valida especificamente concorrência (conflito de código ambiental duplicado) e paginação/ordenação nas listagens de cavernas.
+- **`MapaRotaIT`:** valida upload e download de mapas de rota e as respostas de erro (`400`, `403`, `404`), sendo que o cenário de tamanho excedido (`413 Payload Too Large`) não possui teste automatizado na suíte.
 
 ### 4.2. Validação Manual via Postman e Swagger UI
-- **Coleção Postman (`docs/postman/TurmalinaPB.postman_collection.json`):** contempla os fluxos de autenticação para os três perfis de demonstração (`admin`, `pesquisador`, `consulta`), captura automática do token JWT, operações de leitura/escrita/remoção em Cavernas, Mapa de Rota e Expedições, além de casos negativos (`401` sem token e `403` com perfil `CONSULTA`).
+- **Coleção Postman (`postman/TurmalinaPB.postman_collection.json` e `postman/TurmalinaPB.postman_environment.json`):** contempla os fluxos de autenticação para os três perfis de demonstração (`admin`, `pesquisador`, `consulta`), captura automática dos tokens JWT, operações de leitura, criação, atualização, filtragem e remoção em Cavernas, Mapa de Rota e Expedições, além de casos negativos (`400`, `401`, `403`, `404` e `409`).
 - **Swagger UI (`/swagger-ui.html`):** configurado com esquema `bearerAuth` (`JWT`) e rota `/api/auth/login` marcada como pública (`@SecurityRequirements`).

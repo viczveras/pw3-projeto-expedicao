@@ -27,13 +27,33 @@
       "type": "string"
     },
     {
+      "key": "tokenPesquisador",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenConsulta",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "cavernaId",
       "value": "1",
       "type": "string"
     },
     {
+      "key": "cavernaCriadaId",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "expedicaoId",
       "value": "4",
+      "type": "string"
+    },
+    {
+      "key": "expedicaoCriadaId",
+      "value": "",
       "type": "string"
     }
   ],
@@ -101,6 +121,7 @@
                   "const json = pm.response.json();",
                   "if (json.token) {",
                   "    pm.collectionVariables.set('token', json.token);",
+                  "    pm.collectionVariables.set('tokenPesquisador', json.token);",
                   "}"
                 ],
                 "type": "text/javascript"
@@ -317,7 +338,7 @@
                   "});",
                   "const json = pm.response.json();",
                   "if (json.id) {",
-                  "    pm.collectionVariables.set('cavernaId', json.id);",
+                  "    pm.collectionVariables.set('cavernaCriadaId', json.id);",
                   "}"
                 ],
                 "type": "text/javascript"
@@ -376,14 +397,14 @@
               "raw": "{\n  \"nomeOficial\": \"Gruta da Serra Verde (Atualizada)\",\n  \"codigoCadastroAmbiental\": \"CANIE-PB-009999\",\n  \"municipio\": \"Cabaceiras\",\n  \"uf\": \"PB\",\n  \"localizacao\": {\n    \"latitude\": -7.489512,\n    \"longitude\": -36.287431,\n    \"datum\": \"SIRGAS_2000\"\n  },\n  \"altitude\": 520.00,\n  \"extensaoConhecida\": 1950.50\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/api/cavernas/{{cavernaId}}",
+              "raw": "{{baseUrl}}/api/cavernas/{{cavernaCriadaId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "cavernas",
-                "{{cavernaId}}"
+                "{{cavernaCriadaId}}"
               ]
             }
           }
@@ -407,14 +428,14 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/cavernas/{{cavernaId}}",
+              "raw": "{{baseUrl}}/api/cavernas/{{cavernaCriadaId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "cavernas",
-                "{{cavernaId}}"
+                "{{cavernaCriadaId}}"
               ]
             }
           }
@@ -519,7 +540,7 @@
                   "key": "arquivo",
                   "description": "Selecione um arquivo PNG, JPEG ou PDF de até 5 MB.",
                   "type": "file",
-                  "src": "target/mapa-teste.png"
+                  "src": "postman/arquivos/mapa-teste.png"
                 }
               ]
             },
@@ -607,248 +628,2026 @@
       ]
     },
     {
-      "name": "4. Expedições (CRUD e Filtros)",
+      "name": "4. Expedições",
       "item": [
         {
-          "name": "Listar Expedições (Sem Filtros)",
-          "event": [
+          "name": "4.1. CRUD",
+          "item": [
             {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status 200 OK', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/expedicoes?page=0&size=10",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "expedicoes"
-              ],
-              "query": [
+              "name": "Criar expedição",
+              "event": [
                 {
-                  "key": "page",
-                  "value": "0"
-                },
-                {
-                  "key": "size",
-                  "value": "10"
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set(\"expedicaoCriadaId\", pm.response.json().id);",
+                      "pm.test(\"Location\", () => pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/expedicoes/\"));",
+                      "pm.test(\"nasce PLANEJADA\", () => pm.expect(pm.response.json().situacao).to.eql(\"PLANEJADA\"));"
+                    ]
+                  }
                 }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Listar Expedições com Filtros Combinados",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status 200 OK', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
                 ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/expedicoes?situacao=PLANEJADA&inicioDe=2026-01-01&inicioAte=2026-12-31&cavernaId=1&orcamentoMinimo=10000.00&participanteNome=ana",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "expedicoes"
-              ],
-              "query": [
-                {
-                  "key": "situacao",
-                  "value": "PLANEJADA"
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ]
                 },
-                {
-                  "key": "inicioDe",
-                  "value": "2026-01-01"
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
                 },
-                {
-                  "key": "inicioAte",
-                  "value": "2026-12-31"
-                },
-                {
-                  "key": "cavernaId",
-                  "value": "1"
-                },
-                {
-                  "key": "orcamentoMinimo",
-                  "value": "10000.00"
-                },
-                {
-                  "key": "participanteNome",
-                  "value": "ana"
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo\": \"EXP-POSTMAN-01\",\n  \"titulo\": \"Levantamento da fauna cavernícola\",\n  \"objetivo\": \"Registrar a fauna dos salões principais.\",\n  \"cavernaId\": 1,\n  \"inicioPrevisto\": \"2027-03-01T07:00:00\",\n  \"terminoPrevisto\": \"2027-03-04T17:00:00\",\n  \"orcamentoAprovado\": 12500.0,\n  \"maxParticipantes\": 5,\n  \"setorIds\": [\n    1,\n    2\n  ],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retornar pela linha-guia até a entrada.\",\n    \"pontoEncontroExterno\": \"Portaria do parque\",\n    \"tempoMaximoSemComunicacaoMin\": 60,\n    \"telefoneEmergencia\": \"83999990000\",\n    \"necessitaEquipeMedica\": true\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
                 }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Consultar Expedição por ID",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status 200 OK', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/expedicoes/{{expedicaoId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "expedicoes",
-                "{{expedicaoId}}"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Criar Expedição (201)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status 201 Created', function () {",
-                  "    pm.response.to.have.status(201);",
-                  "});",
-                  "const json = pm.response.json();",
-                  "if (json.id) {",
-                  "    pm.collectionVariables.set('expedicaoId', json.id);",
-                  "}"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"codigo\": \"EXP-2026-099\",\n  \"titulo\": \"Levantamento Espeleológico Piloto\",\n  \"objetivo\": \"Mapeamento topográfico e coleta de amostras minerais no salão principal.\",\n  \"cavernaId\": 1,\n  \"inicioPrevisto\": \"2026-11-10T08:00:00\",\n  \"terminoPrevisto\": \"2026-11-12T17:00:00\",\n  \"orcamentoAprovado\": 18500.00,\n  \"maxParticipantes\": 6,\n  \"setorIds\": [1],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retorno imediato pela galeria norte em caso de elevação do nível freático.\",\n    \"pontoEncontroExterno\": \"Base avançada na entrada principal da dolina\",\n    \"tempoMaximoSemComunicacaoMin\": 90,\n    \"telefoneEmergencia\": \"83999990099\",\n    \"necessitaEquipeMedica\": true\n  }\n}"
+              },
+              "response": []
             },
-            "url": {
-              "raw": "{{baseUrl}}/api/expedicoes",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "expedicoes"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Atualizar Expedição (200)",
-          "event": [
             {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status 200 OK', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"titulo\": \"Levantamento Espeleológico Piloto (Revisado)\",\n  \"objetivo\": \"Mapeamento topográfico e coleta de amostras minerais e biológicas.\",\n  \"inicioPrevisto\": \"2026-11-10T08:00:00\",\n  \"terminoPrevisto\": \"2026-11-13T17:00:00\",\n  \"orcamentoAprovado\": 21000.00,\n  \"maxParticipantes\": 8,\n  \"setorIds\": [1],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retorno imediato pela galeria norte em caso de elevação do nível freático.\",\n    \"pontoEncontroExterno\": \"Base avançada na entrada principal da dolina\",\n    \"tempoMaximoSemComunicacaoMin\": 60,\n    \"telefoneEmergencia\": \"83999990099\",\n    \"necessitaEquipeMedica\": true\n  }\n}"
+              "name": "Listar expedições",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 7\", () => pm.expect(pm.response.json().page.totalElements).to.eql(7));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?page=0&size=5&sort=inicioPrevisto,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "5"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "inicioPrevisto,desc"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
             },
-            "url": {
-              "raw": "{{baseUrl}}/api/expedicoes/{{expedicaoId}}",
-              "host": [
-                "{{baseUrl}}"
+            {
+              "name": "Consultar expedição",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"2 setores\", () => pm.expect(pm.response.json().setores).to.have.lengthOf(2));"
+                    ]
+                  }
+                }
               ],
-              "path": [
-                "api",
-                "expedicoes",
-                "{{expedicaoId}}"
-              ]
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes/{{expedicaoCriadaId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes",
+                    "{{expedicaoCriadaId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Atualizar expedição",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"título novo\", () => pm.expect(pm.response.json().titulo).to.include(\"2ª campanha\"));",
+                      "pm.test(\"1 setor\", () => pm.expect(pm.response.json().setores).to.have.lengthOf(1));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes/{{expedicaoCriadaId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes",
+                    "{{expedicaoCriadaId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Levantamento da fauna, 2ª campanha\",\n  \"objetivo\": \"Registrar a fauna dos salões principais.\",\n  \"inicioPrevisto\": \"2027-03-01T07:00:00\",\n  \"terminoPrevisto\": \"2027-03-04T17:00:00\",\n  \"orcamentoAprovado\": 15000.0,\n  \"maxParticipantes\": 5,\n  \"setorIds\": [\n    2\n  ],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retornar pela linha-guia até a entrada.\",\n    \"pontoEncontroExterno\": \"Estacionamento da trilha\",\n    \"tempoMaximoSemComunicacaoMin\": 60,\n    \"telefoneEmergencia\": \"83999990000\",\n    \"necessitaEquipeMedica\": true\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Código repetido (409)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo\": \"EXP-POSTMAN-01\",\n  \"titulo\": \"Levantamento da fauna cavernícola\",\n  \"objetivo\": \"Registrar a fauna dos salões principais.\",\n  \"cavernaId\": 1,\n  \"inicioPrevisto\": \"2027-03-01T07:00:00\",\n  \"terminoPrevisto\": \"2027-03-04T17:00:00\",\n  \"orcamentoAprovado\": 12500.0,\n  \"maxParticipantes\": 5,\n  \"setorIds\": [\n    1,\n    2\n  ],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retornar pela linha-guia até a entrada.\",\n    \"pontoEncontroExterno\": \"Portaria do parque\",\n    \"tempoMaximoSemComunicacaoMin\": 60,\n    \"telefoneEmergencia\": \"83999990000\",\n    \"necessitaEquipeMedica\": true\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Remover expedição",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 204\", () => pm.response.to.have.status(204));",
+                      "pm.test(\"sem corpo\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes/{{expedicaoCriadaId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes",
+                    "{{expedicaoCriadaId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Consultar removida (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes/{{expedicaoCriadaId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes",
+                    "{{expedicaoCriadaId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
             }
-          }
+          ]
         },
         {
-          "name": "Remover Expedição (204)",
-          "event": [
+          "name": "4.2. Filtros (Criteria)",
+          "item": [
             {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status 204 No Content', function () {",
-                  "    pm.response.to.have.status(204);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/expedicoes/{{expedicaoId}}",
-              "host": [
-                "{{baseUrl}}"
+              "name": "Sem filtros (6)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 6\", () => pm.expect(pm.response.json().page.totalElements).to.eql(6));",
+                      "pm.test(\"expedições\", () => pm.expect(pm.response.json().content.map(e => e.codigo).sort()).to.eql([\"EXP-2026-001\", \"EXP-2026-002\", \"EXP-2026-003\", \"EXP-2026-004\", \"EXP-2026-005\", \"EXP-2026-006\"]));"
+                    ]
+                  }
+                }
               ],
-              "path": [
-                "api",
-                "expedicoes",
-                "{{expedicaoId}}"
-              ]
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Situação PLANEJADA (2)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 2\", () => pm.expect(pm.response.json().page.totalElements).to.eql(2));",
+                      "pm.test(\"expedições\", () => pm.expect(pm.response.json().content.map(e => e.codigo).sort()).to.eql([\"EXP-2026-002\", \"EXP-2026-003\"]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?situacao=PLANEJADA",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "situacao",
+                      "value": "PLANEJADA"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Período out/nov (3)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 3\", () => pm.expect(pm.response.json().page.totalElements).to.eql(3));",
+                      "pm.test(\"expedições\", () => pm.expect(pm.response.json().content.map(e => e.codigo).sort()).to.eql([\"EXP-2026-002\", \"EXP-2026-003\", \"EXP-2026-005\"]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?inicioDe=2026-10-01&inicioAte=2026-11-30",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "inicioDe",
+                      "value": "2026-10-01"
+                    },
+                    {
+                      "key": "inicioAte",
+                      "value": "2026-11-30"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Período futuro (0)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 0\", () => pm.expect(pm.response.json().page.totalElements).to.eql(0));",
+                      "pm.test(\"expedições\", () => pm.expect(pm.response.json().content.map(e => e.codigo).sort()).to.eql([]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?inicioDe=2027-01-01",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "inicioDe",
+                      "value": "2027-01-01"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Caverna 1 (3)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 3\", () => pm.expect(pm.response.json().page.totalElements).to.eql(3));",
+                      "pm.test(\"expedições\", () => pm.expect(pm.response.json().content.map(e => e.codigo).sort()).to.eql([\"EXP-2026-001\", \"EXP-2026-003\", \"EXP-2026-005\"]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?cavernaId=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "cavernaId",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Orçamento mínimo 30000 (2)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 2\", () => pm.expect(pm.response.json().page.totalElements).to.eql(2));",
+                      "pm.test(\"expedições\", () => pm.expect(pm.response.json().content.map(e => e.codigo).sort()).to.eql([\"EXP-2026-001\", \"EXP-2026-005\"]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?orcamentoMinimo=30000",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "orcamentoMinimo",
+                      "value": "30000"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Orçamento mínimo 40000 (1)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 1\", () => pm.expect(pm.response.json().page.totalElements).to.eql(1));",
+                      "pm.test(\"expedições\", () => pm.expect(pm.response.json().content.map(e => e.codigo).sort()).to.eql([\"EXP-2026-005\"]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?orcamentoMinimo=40000",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "orcamentoMinimo",
+                      "value": "40000"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Participante por id (3)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 3\", () => pm.expect(pm.response.json().page.totalElements).to.eql(3));",
+                      "pm.test(\"expedições\", () => pm.expect(pm.response.json().content.map(e => e.codigo).sort()).to.eql([\"EXP-2026-001\", \"EXP-2026-004\", \"EXP-2026-006\"]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?participanteId=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "participanteId",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Participante por nome, sem repetir (4)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 4\", () => pm.expect(pm.response.json().page.totalElements).to.eql(4));",
+                      "pm.test(\"expedições\", () => pm.expect(pm.response.json().content.map(e => e.codigo).sort()).to.eql([\"EXP-2026-001\", \"EXP-2026-004\", \"EXP-2026-005\", \"EXP-2026-006\"]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?participanteNome=a",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "participanteNome",
+                      "value": "a"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Caverna + orçamento (2)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 2\", () => pm.expect(pm.response.json().page.totalElements).to.eql(2));",
+                      "pm.test(\"expedições\", () => pm.expect(pm.response.json().content.map(e => e.codigo).sort()).to.eql([\"EXP-2026-001\", \"EXP-2026-005\"]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?cavernaId=1&orcamentoMinimo=20000",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "cavernaId",
+                      "value": "1"
+                    },
+                    {
+                      "key": "orcamentoMinimo",
+                      "value": "20000"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Situação + participante (1)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 1\", () => pm.expect(pm.response.json().page.totalElements).to.eql(1));",
+                      "pm.test(\"expedições\", () => pm.expect(pm.response.json().content.map(e => e.codigo).sort()).to.eql([\"EXP-2026-006\"]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?situacao=CANCELADA&participanteNome=ana",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "situacao",
+                      "value": "CANCELADA"
+                    },
+                    {
+                      "key": "participanteNome",
+                      "value": "ana"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Situação + participante (0)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 0\", () => pm.expect(pm.response.json().page.totalElements).to.eql(0));",
+                      "pm.test(\"expedições\", () => pm.expect(pm.response.json().content.map(e => e.codigo).sort()).to.eql([]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?situacao=PLANEJADA&participanteNome=ana",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "situacao",
+                      "value": "PLANEJADA"
+                    },
+                    {
+                      "key": "participanteNome",
+                      "value": "ana"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Cinco filtros (1)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 1\", () => pm.expect(pm.response.json().page.totalElements).to.eql(1));",
+                      "pm.test(\"expedições\", () => pm.expect(pm.response.json().content.map(e => e.codigo).sort()).to.eql([\"EXP-2026-004\"]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?situacao=AUTORIZADA&inicioDe=2026-12-01&inicioAte=2026-12-31&cavernaId=2&orcamentoMinimo=20000&participanteNome=ana",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "situacao",
+                      "value": "AUTORIZADA"
+                    },
+                    {
+                      "key": "inicioDe",
+                      "value": "2026-12-01"
+                    },
+                    {
+                      "key": "inicioAte",
+                      "value": "2026-12-31"
+                    },
+                    {
+                      "key": "cavernaId",
+                      "value": "2"
+                    },
+                    {
+                      "key": "orcamentoMinimo",
+                      "value": "20000"
+                    },
+                    {
+                      "key": "participanteNome",
+                      "value": "ana"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Paginação com contagem",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 4\", () => pm.expect(pm.response.json().page.totalElements).to.eql(4));",
+                      "pm.test(\"2 na página\", () => pm.expect(pm.response.json().content).to.have.lengthOf(2));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?participanteNome=a&page=0&size=2&sort=orcamentoAprovado,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "participanteNome",
+                      "value": "a"
+                    },
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "2"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "orcamentoAprovado,desc"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
             }
-          }
+          ]
+        },
+        {
+          "name": "4.3. Dados inválidos (400)",
+          "item": [
+            {
+              "name": "Corpo vazio",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));",
+                      "pm.test(\"lista os campos\", () => pm.expect(pm.response.json().campos).to.have.lengthOf(10));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Campos inválidos",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo\": \" \",\n  \"titulo\": \"Levantamento da fauna cavernícola\",\n  \"objetivo\": \"Registrar a fauna dos salões principais.\",\n  \"cavernaId\": 1,\n  \"inicioPrevisto\": \"2027-03-01T07:00:00\",\n  \"terminoPrevisto\": \"2027-03-04T17:00:00\",\n  \"orcamentoAprovado\": -1,\n  \"maxParticipantes\": 0,\n  \"setorIds\": [\n    1,\n    2\n  ],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retornar pela linha-guia até a entrada.\",\n    \"pontoEncontroExterno\": \"Portaria do parque\",\n    \"tempoMaximoSemComunicacaoMin\": 0,\n    \"telefoneEmergencia\": \"83999990000\",\n    \"necessitaEquipeMedica\": true\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "JSON malformado",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"codigo\":",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Término antes do início",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo\": \"EXP-POSTMAN-02\",\n  \"titulo\": \"Levantamento da fauna cavernícola\",\n  \"objetivo\": \"Registrar a fauna dos salões principais.\",\n  \"cavernaId\": 1,\n  \"inicioPrevisto\": \"2027-03-01T07:00:00\",\n  \"terminoPrevisto\": \"2027-02-01T07:00:00\",\n  \"orcamentoAprovado\": 12500.0,\n  \"maxParticipantes\": 5,\n  \"setorIds\": [\n    1,\n    2\n  ],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retornar pela linha-guia até a entrada.\",\n    \"pontoEncontroExterno\": \"Portaria do parque\",\n    \"tempoMaximoSemComunicacaoMin\": 60,\n    \"telefoneEmergencia\": \"83999990000\",\n    \"necessitaEquipeMedica\": true\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Setor de outra caverna",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo\": \"EXP-POSTMAN-02\",\n  \"titulo\": \"Levantamento da fauna cavernícola\",\n  \"objetivo\": \"Registrar a fauna dos salões principais.\",\n  \"cavernaId\": 1,\n  \"inicioPrevisto\": \"2027-03-01T07:00:00\",\n  \"terminoPrevisto\": \"2027-03-04T17:00:00\",\n  \"orcamentoAprovado\": 12500.0,\n  \"maxParticipantes\": 5,\n  \"setorIds\": [\n    4\n  ],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retornar pela linha-guia até a entrada.\",\n    \"pontoEncontroExterno\": \"Portaria do parque\",\n    \"tempoMaximoSemComunicacaoMin\": 60,\n    \"telefoneEmergencia\": \"83999990000\",\n    \"necessitaEquipeMedica\": true\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Filtro com período invertido",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?inicioDe=2026-12-01&inicioAte=2026-01-01",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "inicioDe",
+                      "value": "2026-12-01"
+                    },
+                    {
+                      "key": "inicioAte",
+                      "value": "2026-01-01"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Filtro com situação inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?situacao=ABERTA",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "situacao",
+                      "value": "ABERTA"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Filtro com data fora do ISO",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?inicioDe=01/10/2026",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "inicioDe",
+                      "value": "01/10/2026"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Ordenação não permitida",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes?sort=setores",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ],
+                  "query": [
+                    {
+                      "key": "sort",
+                      "value": "setores"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "4.4. Inexistente (404)",
+          "item": [
+            {
+              "name": "Consultar",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes",
+                    "999999"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenConsulta}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Atualizar",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes",
+                    "999999"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Levantamento da fauna, 2ª campanha\",\n  \"objetivo\": \"Registrar a fauna dos salões principais.\",\n  \"inicioPrevisto\": \"2027-03-01T07:00:00\",\n  \"terminoPrevisto\": \"2027-03-04T17:00:00\",\n  \"orcamentoAprovado\": 15000.0,\n  \"maxParticipantes\": 5,\n  \"setorIds\": [\n    2\n  ],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retornar pela linha-guia até a entrada.\",\n    \"pontoEncontroExterno\": \"Estacionamento da trilha\",\n    \"tempoMaximoSemComunicacaoMin\": 60,\n    \"telefoneEmergencia\": \"83999990000\",\n    \"necessitaEquipeMedica\": true\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Remover",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes",
+                    "999999"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Criar em caverna inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo\": \"EXP-POSTMAN-02\",\n  \"titulo\": \"Levantamento da fauna cavernícola\",\n  \"objetivo\": \"Registrar a fauna dos salões principais.\",\n  \"cavernaId\": 999999,\n  \"inicioPrevisto\": \"2027-03-01T07:00:00\",\n  \"terminoPrevisto\": \"2027-03-04T17:00:00\",\n  \"orcamentoAprovado\": 12500.0,\n  \"maxParticipantes\": 5,\n  \"setorIds\": [\n    1,\n    2\n  ],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retornar pela linha-guia até a entrada.\",\n    \"pontoEncontroExterno\": \"Portaria do parque\",\n    \"tempoMaximoSemComunicacaoMin\": 60,\n    \"telefoneEmergencia\": \"83999990000\",\n    \"necessitaEquipeMedica\": true\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Criar com setor inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo\": \"EXP-POSTMAN-02\",\n  \"titulo\": \"Levantamento da fauna cavernícola\",\n  \"objetivo\": \"Registrar a fauna dos salões principais.\",\n  \"cavernaId\": 1,\n  \"inicioPrevisto\": \"2027-03-01T07:00:00\",\n  \"terminoPrevisto\": \"2027-03-04T17:00:00\",\n  \"orcamentoAprovado\": 12500.0,\n  \"maxParticipantes\": 5,\n  \"setorIds\": [\n    999999\n  ],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retornar pela linha-guia até a entrada.\",\n    \"pontoEncontroExterno\": \"Portaria do parque\",\n    \"tempoMaximoSemComunicacaoMin\": 60,\n    \"telefoneEmergencia\": \"83999990000\",\n    \"necessitaEquipeMedica\": true\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "4.5. Regras de estado (409)",
+          "item": [
+            {
+              "name": "Atualizar CONCLUIDA",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes",
+                    "1"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Levantamento da fauna, 2ª campanha\",\n  \"objetivo\": \"Registrar a fauna dos salões principais.\",\n  \"inicioPrevisto\": \"2027-03-01T07:00:00\",\n  \"terminoPrevisto\": \"2027-03-04T17:00:00\",\n  \"orcamentoAprovado\": 15000.0,\n  \"maxParticipantes\": 5,\n  \"setorIds\": [\n    2\n  ],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retornar pela linha-guia até a entrada.\",\n    \"pontoEncontroExterno\": \"Estacionamento da trilha\",\n    \"tempoMaximoSemComunicacaoMin\": 60,\n    \"telefoneEmergencia\": \"83999990000\",\n    \"necessitaEquipeMedica\": true\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Atualizar CANCELADA",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes/6",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes",
+                    "6"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Levantamento da fauna, 2ª campanha\",\n  \"objetivo\": \"Registrar a fauna dos salões principais.\",\n  \"inicioPrevisto\": \"2027-03-01T07:00:00\",\n  \"terminoPrevisto\": \"2027-03-04T17:00:00\",\n  \"orcamentoAprovado\": 15000.0,\n  \"maxParticipantes\": 5,\n  \"setorIds\": [\n    2\n  ],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retornar pela linha-guia até a entrada.\",\n    \"pontoEncontroExterno\": \"Estacionamento da trilha\",\n    \"tempoMaximoSemComunicacaoMin\": 60,\n    \"telefoneEmergencia\": \"83999990000\",\n    \"necessitaEquipeMedica\": true\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite menor que os participantes",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes/4",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes",
+                    "4"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Levantamento da fauna, 2ª campanha\",\n  \"objetivo\": \"Registrar a fauna dos salões principais.\",\n  \"inicioPrevisto\": \"2027-03-01T07:00:00\",\n  \"terminoPrevisto\": \"2027-03-04T17:00:00\",\n  \"orcamentoAprovado\": 15000.0,\n  \"maxParticipantes\": 1,\n  \"setorIds\": [\n    4\n  ],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retornar pela linha-guia até a entrada.\",\n    \"pontoEncontroExterno\": \"Estacionamento da trilha\",\n    \"tempoMaximoSemComunicacaoMin\": 60,\n    \"telefoneEmergencia\": \"83999990000\",\n    \"necessitaEquipeMedica\": true\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Remover com coletas",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes",
+                    "1"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Remover com movimentação de equipamento",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/expedicoes/2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "expedicoes",
+                    "2"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenPesquisador}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
         }
       ]
     },
@@ -856,7 +2655,7 @@
       "name": "5. Cenários de Segurança (401 e 403)",
       "item": [
         {
-          "name": "Acesso sem Token - Não Autenticado (401)",
+          "name": "Cavernas - Acesso sem Token (401)",
           "event": [
             {
               "listen": "test",
@@ -889,13 +2688,13 @@
           }
         },
         {
-          "name": "Criar Caverna com Perfil CONSULTA - Proibido (403)",
+          "name": "Cavernas - Criar com Perfil CONSULTA (403)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Execute após rodar Login - CONSULTA (403)', function () {",
+                  "pm.test('Status 403 Forbidden', function () {",
                   "    pm.response.to.have.status(403);",
                   "});"
                 ],
@@ -936,6 +2735,223 @@
               ]
             }
           }
+        },
+        {
+          "name": "Expedições - Listar sem token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedicoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedicoes"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Expedições - Remover sem token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedicoes/3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedicoes",
+                "3"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Expedições - CONSULTA cria (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedicoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedicoes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenConsulta}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"EXP-POSTMAN-02\",\n  \"titulo\": \"Levantamento da fauna cavernícola\",\n  \"objetivo\": \"Registrar a fauna dos salões principais.\",\n  \"cavernaId\": 1,\n  \"inicioPrevisto\": \"2027-03-01T07:00:00\",\n  \"terminoPrevisto\": \"2027-03-04T17:00:00\",\n  \"orcamentoAprovado\": 12500.0,\n  \"maxParticipantes\": 5,\n  \"setorIds\": [\n    1,\n    2\n  ],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retornar pela linha-guia até a entrada.\",\n    \"pontoEncontroExterno\": \"Portaria do parque\",\n    \"tempoMaximoSemComunicacaoMin\": 60,\n    \"telefoneEmergencia\": \"83999990000\",\n    \"necessitaEquipeMedica\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Expedições - CONSULTA atualiza (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedicoes/3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedicoes",
+                "3"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenConsulta}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Levantamento da fauna, 2ª campanha\",\n  \"objetivo\": \"Registrar a fauna dos salões principais.\",\n  \"inicioPrevisto\": \"2027-03-01T07:00:00\",\n  \"terminoPrevisto\": \"2027-03-04T17:00:00\",\n  \"orcamentoAprovado\": 15000.0,\n  \"maxParticipantes\": 5,\n  \"setorIds\": [\n    2\n  ],\n  \"planoSeguranca\": {\n    \"procedimentosEvacuacao\": \"Retornar pela linha-guia até a entrada.\",\n    \"pontoEncontroExterno\": \"Estacionamento da trilha\",\n    \"tempoMaximoSemComunicacaoMin\": 60,\n    \"telefoneEmergencia\": \"83999990000\",\n    \"necessitaEquipeMedica\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Expedições - CONSULTA remove (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"erro padronizado\", () => pm.expect(pm.response.json()).to.have.all.keys(\"instante\", \"status\", \"erro\", \"mensagem\", \"caminho\", \"campos\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedicoes/3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedicoes",
+                "3"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenConsulta}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
         }
       ]
     }

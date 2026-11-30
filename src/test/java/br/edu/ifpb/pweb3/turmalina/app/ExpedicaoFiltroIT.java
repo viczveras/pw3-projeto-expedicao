@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
@@ -44,8 +45,6 @@ import br.edu.ifpb.pweb3.turmalina.dominio.enums.UnidadeFederativa;
 import br.edu.ifpb.pweb3.turmalina.dominio.valor.Endereco;
 import br.edu.ifpb.pweb3.turmalina.dominio.valor.Localizacao;
 import br.edu.ifpb.pweb3.turmalina.dto.auth.LoginEntrada;
-import br.edu.ifpb.pweb3.turmalina.repository.CavernaRepository;
-import br.edu.ifpb.pweb3.turmalina.repository.ExpedicaoRepository;
 import br.edu.ifpb.pweb3.turmalina.repository.UsuarioRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -57,18 +56,15 @@ class ExpedicaoFiltroIT {
 
     private static final String LOGIN_TESTE = "filtro_consulta_it";
     private static final String SENHA_TESTE = "SenhaSegura@2026";
+    private static final List<String> CODIGOS_EXPEDICAO = List.of("FLT-2026-001", "FLT-2026-002", "FLT-2026-003");
+    private static final List<String> CODIGOS_CAVERNA = List.of("CANIE-FILTRO-001", "CANIE-FILTRO-002");
+    private static final List<String> CPFS_PARTICIPANTES = List.of("11144477735", "52998224725");
 
     @Autowired
     private MockMvc mockMvc;
 
     @Autowired
     private ObjectMapper objectMapper;
-
-    @Autowired
-    private ExpedicaoRepository expedicaoRepository;
-
-    @Autowired
-    private CavernaRepository cavernaRepository;
 
     @Autowired
     private UsuarioRepository usuarioRepository;
@@ -163,12 +159,23 @@ class ExpedicaoFiltroIT {
     @AfterEach
     void limparCenario() {
         transactionTemplate.executeWithoutResult(status -> {
-            em.createQuery("delete from Participacao").executeUpdate();
-            expedicaoRepository.deleteAll();
+            em.createQuery("delete from Participacao p where p.expedicao.codigo in :codigos")
+                    .setParameter("codigos", CODIGOS_EXPEDICAO)
+                    .executeUpdate();
+            em.createQuery("select e from Expedicao e where e.codigo in :codigos", Expedicao.class)
+                    .setParameter("codigos", CODIGOS_EXPEDICAO)
+                    .getResultList()
+                    .forEach(em::remove);
             em.flush();
-            cavernaRepository.deleteAll();
+            em.createQuery("select c from Caverna c where c.codigoCadastroAmbiental in :codigos", Caverna.class)
+                    .setParameter("codigos", CODIGOS_CAVERNA)
+                    .getResultList()
+                    .forEach(em::remove);
             em.flush();
-            em.createQuery("delete from Pessoa").executeUpdate();
+            em.createQuery("select p from Pessoa p where p.cpf in :cpfs", Pessoa.class)
+                    .setParameter("cpfs", CPFS_PARTICIPANTES)
+                    .getResultList()
+                    .forEach(em::remove);
             usuarioRepository.findByLogin(LOGIN_TESTE).ifPresent(usuarioRepository::delete);
         });
     }
