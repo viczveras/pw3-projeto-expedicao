@@ -62,7 +62,7 @@ As respostas de erro de autenticação e autorização seguem o contrato único 
 ### 4.1. Testes Automatizados de Integração
 A suíte de testes de integração (`mvnw.cmd -B -Pintegracao verify`) valida os controles de segurança contra banco PostgreSQL real:
 - **`SegurancaIT`:** verifica login com credenciais válidas e inválidas (`401`), rejeição de requisições sem token (`401`), acesso de leitura permitido ao perfil `CONSULTA` (`200`), bloqueio de criação/atualização/remoção para `CONSULTA` (`403`) e liberação de operações de escrita para `PESQUISADOR` e `ADMINISTRADOR` (não cobre cenários de token adulterado ou expirado).
-- **`CavernaApiIT`:** valida especificamente concorrência (conflito de código ambiental duplicado) e paginação/ordenação nas listagens de cavernas.
+- **`CavernaApiIT`:** cobre exclusivamente cenários de remoção simultânea (`409 Conflict`) e paginação/limite de página (`GET /api/cavernas`), não abrangendo todo o CRUD nem autenticação/autorização.
 - **`MapaRotaIT`:** valida upload e download de mapas de rota e as respostas de erro (`400`, `403`, `404`), sendo que o cenário de tamanho excedido (`413 Payload Too Large`) não possui teste automatizado na suíte.
 
 ### 4.2. Validação Manual via Postman e Swagger UI
