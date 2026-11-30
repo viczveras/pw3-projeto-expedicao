@@ -115,7 +115,6 @@ class ExpedicaoFiltroIT {
             em.persist(ana);
             em.persist(caio);
 
-            // 1. PLANEJADA - Outubro/2026 - Orçamento 15.000 - Participante: Ana
             Expedicao exp1 = new Expedicao("FLT-2026-001", "Expedição Planejada Outubro",
                     "Objetivo 1", caverna1,
                     LocalDateTime.of(2026, 10, 5, 8, 0), LocalDateTime.of(2026, 10, 8, 17, 0),
@@ -123,7 +122,6 @@ class ExpedicaoFiltroIT {
                     new PlanoSeguranca("Rota 1", "Base 1", 60, "83999990001", true));
             exp1.adicionarParticipante(ana, PapelParticipante.COORDENADOR, new BigDecimal("200.00"), 4);
 
-            // 2. AUTORIZADA - Novembro/2026 - Orçamento 25.000 - Participantes: Ana e Caio
             Expedicao exp2 = new Expedicao("FLT-2026-002", "Expedição Autorizada Novembro",
                     "Objetivo 2", caverna1,
                     LocalDateTime.of(2026, 11, 10, 8, 0), LocalDateTime.of(2026, 11, 14, 17, 0),
@@ -136,7 +134,6 @@ class ExpedicaoFiltroIT {
             exp2.adicionarParticipante(caio, PapelParticipante.APOIO_TECNICO, new BigDecimal("150.00"), 4);
             exp2.autorizar(hoje);
 
-            // 3. EM_ANDAMENTO - Dezembro/2026 - Orçamento 40.000 - Participante: Caio
             Expedicao exp3 = new Expedicao("FLT-2026-003", "Expedição Em Andamento Dezembro",
                     "Objetivo 3", caverna1,
                     LocalDateTime.of(2026, 12, 1, 8, 0), LocalDateTime.of(2026, 12, 5, 17, 0),
