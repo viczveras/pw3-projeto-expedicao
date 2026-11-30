@@ -23,9 +23,11 @@ Equipe: Victor Véras, Alan Borba e Ícaro Pontes.
 | Entregável pedido no enunciado | Onde está |
 |---|---|
 | Dois CRUDs, DTOs, validação e tratamento de erros | pacotes `controller`, `service`, `repository`, `dto`, `mapper` e `exception` em `src/main/java/br/edu/ifpb/pweb3/turmalina/` |
-| Consulta com Criteria API | `repository/ExpedicaoRepositoryCustom.java` e `repository/ExpedicaoRepositoryImpl.java` |
-| Segurança com JWT | pacote `security` e `@PreAuthorize` nos `DELETE` |
+| Consulta com Criteria API | `repository/ExpedicaoRepositoryCustom.java` e `repository/ExpedicaoRepositoryImpl.java`; o SQL gerado é explicado na seção 9 do [relatório técnico](docs/relatorio-tecnico.md) |
+| Segurança com JWT | pacote `security` e `@PreAuthorize` nos `DELETE`; o mecanismo é explicado no [relatório de segurança](docs/relatorio-seguranca.md) |
 | Criação e carga inicial do banco | perfil `demo`: `application-demo.yml`, `META-INF/sql/pos-criacao.sql` e `app/DadosExemplo.java` |
+| Coleção do Postman | pasta [postman/](postman/), com a coleção, o ambiente e o arquivo de mapa usado no envio ([Testar pelo Postman](#testar-pelo-postman)) |
+| Documentação OpenAPI e Swagger UI | `config/OpenApiConfig.java` e as anotações nos controladores e DTOs ([Testar pelo Swagger](#testar-pelo-swagger)) |
 | Configuração, credenciais, execução e Swagger | [Como executar](#como-executar) |
 
 ## Tecnologias
@@ -151,7 +153,7 @@ docker compose --profile test up -d --wait postgres-test
 ./mvnw -B -Pintegracao verify
 ```
 
-São 231 testes: 121 sem banco e 110 com PostgreSQL. Os testes de persistência criam um esquema próprio por classe e o removem ao final; os testes da API (`SegurancaIT`, `MapaRotaIT` e `CavernaApiIT`) usam o esquema `public` do banco de testes e apagam os registros que criam. O GitHub Actions executa os mesmos testes a cada push e pull request.
+São 238 testes: 122 sem banco e 116 com PostgreSQL. Os testes de persistência criam um esquema próprio por classe e o removem ao final; os testes da API (`SegurancaIT`, `MapaRotaIT`, `CavernaApiIT` e `ExpedicaoFiltroIT`) usam o esquema `public` do banco de testes e apagam os registros que criam. O GitHub Actions executa os mesmos testes a cada push e pull request.
 
 ### Executar a aplicação
 
@@ -197,6 +199,22 @@ Sem a carga, a tabela `usuario` fica vazia e não há como entrar: suba com o pe
 
 A especificação OpenAPI fica em `/v3/api-docs`.
 
+### Testar pelo Postman
+
+A pasta `postman/` tem a coleção `TurmalinaPB.postman_collection.json`, o ambiente `TurmalinaPB.postman_environment.json` e o arquivo `arquivos/mapa-teste.png`, enviado na requisição do mapa de rota. A coleção cobre login dos três perfis, os CRUDs de cavernas e expedições, o mapa de rota, a consulta Criteria sem filtros e com combinações diferentes, e os erros 400, 401, 403, 404 e 409. Cada requisição confere o status da resposta, e o token de cada perfil é guardado depois do login.
+
+A coleção usa os registros da carga de demonstração, então a aplicação deve estar no perfil `demo`. Ela pode ser executada mais de uma vez seguida: o que ela cria, ela mesma remove.
+
+1. No Postman, importe a coleção e o ambiente e selecione o ambiente **TurmalinaPB - Local (demo)**. A variável `baseUrl` aponta para `http://localhost:8080`.
+2. Para o envio do mapa achar o arquivo, defina a raiz do repositório como *Working directory* nas configurações do Postman ou selecione de novo `postman/arquivos/mapa-teste.png` na requisição.
+3. Execute a coleção inteira, na ordem, pelo *Collection Runner*.
+
+Pelo terminal, na raiz do repositório e com Node.js instalado:
+
+```bash
+npx newman run postman/TurmalinaPB.postman_collection.json -e postman/TurmalinaPB.postman_environment.json
+```
+
 ### Bancos e configuração
 
 | Banco | Endereço | Uso |
@@ -239,13 +257,15 @@ src/main/resources/
 src/test/java/          testes sem banco (*Test) e com PostgreSQL (*IT)
 src/test/resources/META-INF/persistence.xml  unidade turmalinaPU usada pelos *IT
 consultas/              consultas em arquivo (console da etapa 1)
+postman/                coleção, ambiente e arquivo de mapa para o Postman
 docs/                   diagramas, relatório, evidências e roteiros
 ```
 
 ## Documentação
 
 - [Diagrama de classes](docs/diagrama-classes.md): entidades, tipos incorporáveis, associações, cardinalidades, enumerações e unicidades.
-- [Relatório técnico](docs/relatorio-tecnico.md): justificativas do mapeamento e decisões de domínio.
+- [Relatório técnico](docs/relatorio-tecnico.md): justificativas do mapeamento e decisões de domínio; na etapa 2, o SQL da consulta Criteria e as decisões da API de expedições.
+- [Relatório de segurança](docs/relatorio-seguranca.md): autenticação com JWT, senhas com BCrypt, permissões por perfil e respostas 401 e 403.
 - [Evidências SQL](docs/evidencias-sql.md): SQL gerado e quantidade de comandos de cada caso do enunciado.
 - [Consultas ao vivo](docs/consultas-ao-vivo.md): roteiro de consultas para a apresentação.
 - [Diagrama inicial dos cadastros](docs/diagrama-cadastros.md): primeiro recorte do modelo, feito antes da implementação.
@@ -266,5 +286,5 @@ docs/                   diagramas, relatório, evidências e roteiros
 | Integrante | Parte | Principais itens |
 |---|---|---|
 | Victor Véras | Cavernas e infraestrutura | migração para Spring Boot, CRUD de cavernas, tratamento de erros, mapa de rota, configuração do OpenAPI e README |
-| Alan Borba | Expedições | CRUD de expedições, regras do `PUT` e do `DELETE` e consulta dinâmica com Criteria API |
-| Ícaro Pontes | Segurança e dados | autenticação JWT, usuários e perfis e carga de demonstração |
+| Alan Borba | Expedições | CRUD de expedições, regras do `PUT` e do `DELETE`, consulta dinâmica com Criteria API, documentação OpenAPI das expedições e explicação do SQL no relatório técnico |
+| Ícaro Pontes | Segurança e dados | autenticação JWT, usuários e perfis, carga de demonstração, coleção do Postman e relatório de segurança |
