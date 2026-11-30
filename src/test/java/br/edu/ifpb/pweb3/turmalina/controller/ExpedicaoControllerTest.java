@@ -12,6 +12,7 @@ import br.edu.ifpb.pweb3.turmalina.dto.expedicao.PlanoSegurancaDados;
 import br.edu.ifpb.pweb3.turmalina.exception.ConflitoException;
 import br.edu.ifpb.pweb3.turmalina.exception.RecursoNaoEncontradoException;
 import br.edu.ifpb.pweb3.turmalina.service.ExpedicaoService;
+import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
+import org.springframework.orm.jpa.JpaObjectRetrievalFailureException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -318,6 +320,19 @@ class ExpedicaoControllerTest {
         erro(mvc.perform(delete("/api/expedicoes/999")), 404, "Not Found", "/api/expedicoes/999");
         erro(mvc.perform(delete("/api/expedicoes/7")), 409, "Conflict", "/api/expedicoes/7")
                 .andExpect(jsonPath("$.mensagem").value("A expedição 7 tem coletas e não pode ser removida."));
+    }
+
+    @Test
+    void responde409QuandoParteDaExpedicaoFoiRemovidaPorOutraOperacao() throws Exception {
+        EntityNotFoundException ausente = new EntityNotFoundException("PlanoSeguranca 15");
+        doThrow(new JpaObjectRetrievalFailureException(ausente)).when(servico).remover(7L);
+        doThrow(ausente).when(servico).remover(8L);
+
+        for (String uri : List.of("/api/expedicoes/7", "/api/expedicoes/8")) {
+            erro(mvc.perform(delete(uri)), 409, "Conflict", uri)
+                    .andExpect(jsonPath("$.mensagem")
+                            .value("O registro foi alterado ou removido por outra operação."));
+        }
     }
 
     @Test

@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectRetrievalFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
@@ -35,6 +36,7 @@ import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 
 @RestControllerAdvice
@@ -117,8 +119,9 @@ public class TratadorGlobalDeErros {
                 requisicao);
     }
 
-    @ExceptionHandler(ConcurrencyFailureException.class)
-    ResponseEntity<ErroResposta> concorrencia(ConcurrencyFailureException e, HttpServletRequest requisicao) {
+    @ExceptionHandler({ConcurrencyFailureException.class, ObjectRetrievalFailureException.class,
+            EntityNotFoundException.class})
+    ResponseEntity<ErroResposta> concorrencia(RuntimeException e, HttpServletRequest requisicao) {
         return responder(HttpStatus.CONFLICT, "O registro foi alterado ou removido por outra operação.", requisicao);
     }
 
