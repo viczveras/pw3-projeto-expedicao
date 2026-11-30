@@ -259,6 +259,17 @@ primeira rodada. Os três testes fracos (mensagem da página fora do alcance, co
 `./mvnw -B -Pintegracao verify`: 121 testes sem banco e 110 com PostgreSQL aprovados. Com a aplicação no perfil `demo`,
 73 requisições tiveram o resultado esperado, incluindo as combinações que devolvem zero, uma e várias expedições.
 
+## Etapa 2: OpenAPI e relatório
+
+- **OpenAPI.** A especificação gerada em `/v3/api-docs` foi conferida por script: toda operação de expedição tem resumo,
+  descrição e respostas, todo parâmetro e todo campo dos DTOs tem descrição, e toda referência de resposta existe. Os
+  exemplos foram executados no perfil `demo` recém-iniciado: o corpo do POST responde 201, o do PUT, na expedição do
+  exemplo, 200, e o DELETE, 204. Os filtros não têm exemplo, porque o Swagger UI preenche os campos com ele e a primeira
+  consulta sairia com todos os filtros.
+- **Relatório.** O SQL da seção 9 foi copiado do log da aplicação, e as quantidades de linhas com e sem `distinct` foram
+  contadas no PostgreSQL com a carga de demonstração. Os trechos que descreviam a demonstração, o console e o
+  `persistence.xml` como parte da aplicação foram corrigidos: eles ficaram na tag `etapa-1` ou nos testes.
+
 ## Conferido sem ajuste
 
 - Herança JOINED com discriminador `tipo_pessoa` (`PESSOA`, `PESQUISADOR`, `GUIA`) e `pessoa_id` como chave
